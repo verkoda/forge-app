@@ -1,0 +1,101 @@
+import copy
+import json
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError
+from http.server import ThreadingHTTPServer
+from shopbrain import Handler, initialize, connect, snapshot, write_state, backup
+
+READ = "a" * 64
+WRITE = "b" * 64
+
+def sample():
+    return {"version":2,"focus":"","tasks":[{"id":"t1","title":"Test task","done":False}],
+            "projects":[],"prints":[],"purchases":[],"events":[],"inbox":[],
+            "settings":{"location":"Garage","lat":35.0,"lon":-92.0}}
+
+class WorkspaceTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.path = Path(self.tmp.name) / "workspace.sqlite3"
+        initialize(self.path)
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server.database = self.path
+        self.server.read_token, self.server.write_token = READ, WRITE
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.base = "http://127.0.0.1:" + str(self.server.server_port)
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join()
+        self.tmp.cleanup()
+
+    def request(self, path="/api/workspace", token=None, body=None):
+        headers = {}
+        if token:
+            headers["Authorization"] = "Bearer " + token
+        data = None
+        if body is not None:
+            data = json.dumps(body).encode()
+            headers["Content-Type"] = "application/json"
+        req = Request(self.base + path, data=data, headers=headers, method="PUT" if body is not None else "GET")
+        try:
+            response = urlopen(req, timeout=3)
+        except HTTPError as err:
+            response = err
+        with response as r:
+            return r.status, json.loads(r.read())
+
+    def test_read_and_write_roles(self):
+        self.assertEqual(self.request()[0], 401)
+        self.assertEqual(self.request(token="x"*64)[0], 401)
+        self.assertEqual(self.request(token=READ)[1]["revision"], 0)
+        req = {"revision":0,"state":sample()}
+        self.assertEqual(self.request(token=READ, body=req)[0], 403)
+        status, body = self.request(token=WRITE, body=req)
+        self.assertEqual((status,body["revision"]),(200,1))
+        self.assertEqual(self.request(token=READ)[1]["state"]["tasks"][0]["title"],"Test task")
+
+    def test_conflict_does_not_overwrite(self):
+        self.assertTrue(write_state(self.path,0,sample())[0])
+        a = sample()
+        a["tasks"][0]["title"] = "Saved first"
+        self.assertEqual(self.request(token=WRITE,body={"revision":1,"state":a})[0],200)
+        b = sample()
+        b["tasks"][0]["title"] = "Stale edit"
+        status, body = self.request(token=WRITE,body={"revision":1,"state":b})
+        self.assertEqual(status,409)
+        self.assertEqual(body["state"]["tasks"][0]["title"],"Saved first")
+        self.assertEqual(self.request(token=READ)[1]["revision"],2)
+
+    def test_invalid_data(self):
+        s = sample()
+        s["settings"]["calendarKey"] = "never sync keys"
+        self.assertEqual(self.request(token=WRITE,body={"revision":0,"state":s})[0],400)
+        s = sample()
+        s["tasks"].append(copy.deepcopy(s["tasks"][0]))
+        self.assertEqual(self.request(token=WRITE,body={"revision":0,"state":s})[0],400)
+        self.assertEqual(self.request(token=READ)[1]["revision"],0)
+
+    def test_persistence_and_backup(self):
+        write_state(self.path,0,sample())
+        initialize(self.path)
+        with connect(self.path) as db:
+            self.assertEqual(snapshot(db)["revision"],1)
+        dest=Path(self.tmp.name)/"backup.sqlite3"
+        backup(self.path,dest)
+        with connect(dest) as db:
+            self.assertEqual(snapshot(db)["state"],sample())
+
+    def test_private_files_not_served(self):
+        self.assertEqual(self.request("/server/shopbrain.py")[0],404)
+        self.assertEqual(self.request("/.git/config")[0],404)
+        self.assertEqual(self.request("/workspace.sqlite3")[0],404)
+
+if __name__ == "__main__":
+    unittest.main()
