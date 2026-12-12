@@ -1,18 +1,18 @@
-# HOMESTEAD v0.1.1
-Home command center
+# HOMESTEAD / GARAGE — v0.2.1
 
-A lightweight touchscreen family dashboard. No build step or external dependencies.
+Personal operations dashboard for a non-touch TV driven by a Raspberry Pi. The original household command center is preserved on `family-command-center`.
 
-## Run locally
+## Interfaces
 
-Clone this repository and run `python3 -m http.server 8080` in the project folder. Open `http://localhost:8080`.
+- TV: `index.html` (default). Passive dashboard, no editing controls; run in Chromium kiosk mode.
+- Companion: `index.html?view=companion`. Mobile-first editing and setup, including Google Calendar configuration, weather location, tasks, focus, projects, print queue, purchases and backups.
 
-## Features
+## Current features and limits
 
-Monthly calendar and event editing, task lists, individual notes, bulletin board, groceries, meal planning, light/dark themes, responsive layout, fullscreen control and JSON backup export.
+EXPO's graphite/amber palette; current focus; now/next/later task queue; brain dump; manually managed print station; active projects; purchase estimates and target dates; local calendar; Open-Meteo weather forecast; Google Calendar read-only OAuth client integration in companion mode (requires Google Cloud configuration, not yet tested against an account). Google access tokens are kept in memory and expire. TV Google display synchronization and permanent authorization are pending.
 
-All initial events are sample data. Edits are stored in the current browser only. Google Calendar integration, authentication and cross-device sync are not implemented. Never commit personal schedules or credentials. A GitHub Pages site may expose its contents publicly even when the source repository is private.
+State is stored in browser localStorage; two tabs on the same origin/browser profile can share local edits. A phone and a Pi cannot yet synchronize. An authenticated shared backend/device pairing and secure Google refresh-token handling are the next deployment milestones. Printer telemetry is not integrated. Do not commit personal appointments, credentials or tokens. Weather defaults to approximate Cabot, AR coordinates, configurable from companion.
 
-## Deployment
+## Run
 
-GitHub Pages can serve `index.html` from the root of `main` when enabled on a supported repository/plan. Alternatively serve the app locally from a Raspberry Pi and launch Chromium kiosk mode. Actual Pi hardware and iOS testing remain pending.
+Serve the repository root through a static HTTP server or GitHub Pages when enabled. For a Pi, launch Chromium with `--kiosk` and the TV URL. The actual TV layout and iOS companion still need hardware/browser acceptance tests. No build step or external JavaScript dependencies except Google Identity Services when connecting Google.
