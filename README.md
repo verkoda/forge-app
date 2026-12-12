@@ -1,4 +1,4 @@
-# SHOP BRAIN — v0.2.5
+# SHOP BRAIN — v0.2.6
 
 Personal operations dashboard for a non-touch TV driven by a Raspberry Pi. The original household command center is preserved on `family-command-center`.
 
@@ -18,3 +18,5 @@ State is stored in browser localStorage; two tabs on the same origin/browser pro
 Serve the repository root through a static HTTP server or GitHub Pages when enabled. For a Pi, launch Chromium with `--kiosk` and the TV URL. The actual TV layout and iOS companion still need hardware/browser acceptance tests. No build step or external JavaScript dependencies.
 
 The existing repository URL is retained for kiosk continuity. The TV automatically checks `version.json` every five seconds during testing and reloads when a newer release is available. Existing browser data is read from the previous storage key when necessary.
+
+TV v0.2.6: fixed landscape card layout, no scrolling, next two upcoming calendar entries only, compact manual print strip, and capped task/project/purchase previews. The full lists and month calendar remain in companion mode. Actual TV viewport acceptance test pending. The planned Pi-hosted Python/SQLite architecture is not part of this UI-only release.
