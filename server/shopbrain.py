@@ -8,6 +8,8 @@ import os
 from pathlib import Path
 import re
 import secrets
+import shutil
+import subprocess
 import sqlite3
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
@@ -90,6 +92,57 @@ def write_state(path, revision, state):
         db.execute("DELETE FROM revisions WHERE revision <= ?", (new - 100,))
         return True, {"revision": new, "state": state, "updated": now}
 
+def system_status(path):
+    """Read-only operational metrics; unavailable readings are null."""
+    out = {"sampled": dt.datetime.now(dt.timezone.utc).isoformat(),
+           "cpu_load": None, "cpu_cores": os.cpu_count(), "ram_used_pct": None,
+           "ram_available_mib": None, "storage_free_gib": None,
+           "storage_used_pct": None, "temperature_c": None,
+           "power_flags": None, "revision": None, "database_ok": False}
+    try:
+        out["cpu_load"] = round(os.getloadavg()[0], 2)
+    except (OSError, AttributeError):
+        pass
+    try:
+        fields = {}
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            name, value = line.split(":", 1)
+            fields[name] = int(value.split()[0])
+        total, available = fields["MemTotal"], fields["MemAvailable"]
+        out["ram_used_pct"] = round(100 * (total - available) / total)
+        out["ram_available_mib"] = round(available / 1024)
+    except (OSError, ValueError, KeyError, ZeroDivisionError):
+        pass
+    try:
+        disk = shutil.disk_usage(path.parent)
+        out["storage_free_gib"] = round(disk.free / 1024**3, 1)
+        out["storage_used_pct"] = round(100 * disk.used / disk.total)
+    except (OSError, ZeroDivisionError):
+        pass
+    try:
+        temp = float(Path("/sys/class/thermal/thermal_zone0/temp").read_text()) / 1000
+        if -20 <= temp <= 130:
+            out["temperature_c"] = round(temp, 1)
+    except (OSError, ValueError):
+        pass
+    try:
+        command = shutil.which("vcgencmd")
+        if command:
+            value = subprocess.run([command, "get_throttled"], capture_output=True, text=True, timeout=2, check=True).stdout.strip()
+            match = re.fullmatch(r"throttled=0x([0-9a-fA-F]+)", value)
+            if match:
+                out["power_flags"] = int(match.group(1), 16)
+    except (OSError, subprocess.SubprocessError, ValueError):
+        pass
+    try:
+        with connect(path) as db:
+            row = db.execute("SELECT revision FROM workspace WHERE id=1").fetchone()
+        out["revision"] = row[0] if row else 0
+        out["database_ok"] = True
+    except sqlite3.Error:
+        pass
+    return out
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "ShopBrain/0.3"
     def setup(self):
@@ -125,6 +178,10 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == "/api/health":
             return self.send_json(200, {"service":"shopbrain","api":1})
+        if path == "/api/system":
+            if not self.role():
+                return self.send_json(401, {"error":"Unauthorized"})
+            return self.send_json(200, system_status(self.server.database))
         if path == "/api/workspace":
             if not self.role():
                 return self.send_json(401, {"error":"Unauthorized"})
