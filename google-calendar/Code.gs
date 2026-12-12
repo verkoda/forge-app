@@ -23,6 +23,7 @@ function doPost(e) {
     var from=Utilities.parseDate(req.from,tz,'yyyy-MM-dd'),to=Utilities.parseDate(req.to,tz,'yyyy-MM-dd');
     if(!isFinite(+from)||!isFinite(+to)||to<=from||(to-from)>96*86400000)return result_({ok:false,error:'Invalid date range'});
     var ids=(props.getProperty('CALENDAR_IDS')||'primary').split(',').map(function(s){return s.trim();}).filter(Boolean);
+    var labels=(props.getProperty('CALENDAR_LABELS')||'').split(',').map(function(s){return s.trim().slice(0,32);});
     if(ids.length>10)return result_({ok:false,error:'Too many calendars'});
     var rows=[];
     var day=function(d){return Utilities.formatDate(d,tz,'yyyy-MM-dd');};
@@ -37,7 +38,7 @@ function doPost(e) {
         var title=ev.getVisibility()===CalendarApp.Visibility.PRIVATE?'Busy':(ev.getTitle()||'Busy');
         while(k<=last&&k<req.to){
           var time=all?'':k===first?Utilities.formatDate(start,tz,'h:mm a'):'Continues';
-          rows.push({id:id+'|'+ev.getId()+'|'+start.getTime()+'|'+k,title:String(title).slice(0,250),date:k,time:time,sortTime:all||k!==first?'00:00':Utilities.formatDate(start,tz,'HH:mm'),source:'google'});
+          rows.push({calendarIndex:ids.indexOf(id),calendarLabel:labels[ids.indexOf(id)]||'Google',id:ids.indexOf(id)+'|'+ev.getId()+'|'+start.getTime()+'|'+k,title:String(title).slice(0,250),date:k,time:time,sortTime:all||k!==first?'00:00':Utilities.formatDate(start,tz,'HH:mm'),source:'google'});
           if(rows.length>2500)throw Error('Too many events');
           k=nextDay(k);
         }
