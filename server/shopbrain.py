@@ -13,6 +13,7 @@ import subprocess
 import sqlite3
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
+from bambu import Monitor
 
 MAX_BODY = 1024 * 1024
 ROOT = Path(__file__).resolve().parent.parent
@@ -178,6 +179,11 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == "/api/health":
             return self.send_json(200, {"service":"shopbrain","api":1})
+        if path == "/api/printer":
+            if not self.role():
+                return self.send_json(401, {"error":"Unauthorized"})
+            monitor = getattr(self.server, "printer", None)
+            return self.send_json(200, (monitor or Monitor()).snapshot())
         if path == "/api/system":
             if not self.role():
                 return self.send_json(401, {"error":"Unauthorized"})
@@ -247,7 +253,13 @@ def main():
         p.error("Configure distinct 64-character hex read and write tokens")
     httpd = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     httpd.database, httpd.read_token, httpd.write_token = args.db, read, write
-    httpd.serve_forever()
+    httpd.printer = Monitor()
+    httpd.printer.start()
+    try:
+        httpd.serve_forever()
+    finally:
+        httpd.printer.stop()
+        httpd.server_close()
 
 if __name__ == "__main__":
     main()
