@@ -1,6 +1,6 @@
 # SHOP BRAIN v0.3.0 — Pi server staging
 
-This development branch must not be deployed via GitHub Pages. Keep the existing v0.2.6 kiosk and Google Calendar service in production until the new service passes acceptance tests. The original calendar bridge is unchanged.
+This development branch must not be deployed via GitHub Pages. Keep the existing v0.2.7 kiosk and Google Calendar service in production until the new service passes acceptance tests. The original calendar bridge is unchanged.
 
 ## Architecture
 
