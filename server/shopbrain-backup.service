@@ -1,0 +1,15 @@
+[Unit]
+Description=SHOP BRAIN consistent SQLite backup
+
+[Service]
+Type=oneshot
+User=shopbrain
+Group=shopbrain
+StateDirectory=shopbrain
+UMask=0077
+ExecStart=/bin/sh -c 'exec /usr/bin/python3 /opt/shopbrain/current/server/shopbrain.py --db /var/lib/shopbrain/workspace.sqlite3 --backup /var/lib/shopbrain/backups/workspace-$(date -u +%%Y%%m%%dT%%H%%M%%SZ).sqlite3'
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/shopbrain
