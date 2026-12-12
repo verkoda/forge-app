@@ -1,0 +1,14 @@
+[Unit]
+Description=SHOP BRAIN trusted GitHub release updater
+After=network-online.target shopbrain.service
+Wants=network-online.target
+ConditionPathIsSymbolicLink=/opt/shopbrain/current
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/etc/shopbrain/server.env
+ExecStart=/usr/bin/python3 /usr/local/lib/shopbrain/deploy.py
+TimeoutStartSec=360
+UMask=0077
+PrivateTmp=true
