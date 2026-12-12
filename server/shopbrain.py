@@ -237,7 +237,7 @@ class Handler(BaseHTTPRequestHandler):
     def capture_authorized(self):
         expected = getattr(self.server, "capture_token", "")
         supplied = self.headers.get("Authorization","")
-        return bool(expected and TOKEN_RE.fullmatch(expected) and hmac.compare_digest(supplied,"Bearer "+expected))
+        return bool(expected and TOKEN_RE.fullmatch(expected) and re.fullmatch(r"Bearer [0-9a-f]{64}",supplied) and hmac.compare_digest(supplied,"Bearer "+expected))
     def do_GET(self):
         path = urlsplit(self.path).path
         if path == "/api/capture/projects":
