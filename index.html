@@ -84,7 +84,8 @@ body:not(.companion) .foot{flex:none;max-width:none;width:100%;padding:0 var(--t
 .day-marks{display:flex;gap:3px}.day-marks .dot{background:var(--owner,currentColor);width:6px;height:6px}
 
 /* Companion: five phone-first screens. */
-.mobile-only,.tv-weather{display:none}
+ .mobile-only,.tv-weather{display:none}
+body:not(.companion) .mobile-only{display:none!important}
 body.companion .tv-only{display:none}
 body.companion{--mobile-nav-h:64px;min-height:100dvh;overflow-x:hidden}
 body.companion .mobile-only{display:block}
@@ -259,7 +260,7 @@ function renderSyncStatus(){
 function storeApiToken(token){
  if(!/^[0-9a-f]{64}$/.test(token))return false;
  try{localStorage.setItem(SYNC_TOKEN_KEY,token);}catch(e){return false;}
- cancelRead();apiToken=token;serverEpoch++;syncRevision=null;syncPhase=pending?'pending':'connecting';return true;
+ cancelRead();apiToken=token;systemData=null;systemError='';serverEpoch++;syncRevision=null;syncPhase=pending?'pending':'connecting';return true;
 }
 function applyServerPair(){
  const params=new URLSearchParams(location.hash.slice(1));
@@ -312,7 +313,7 @@ async function pushPending(message='Saved to Pi'){
 }
 function initializeWorkspace(){if(!companion||syncPhase!=='empty'||syncBusy||pending)return;if(!confirm('Initialize the Pi database with the workspace currently shown on this device? Import your chosen backup first if needed.'))return;stageWorkspace('Database initialized');}
 function discardPending(){if(!companion||!pending||syncBusy)return;if(!confirm('Discard the unsaved local edit and reload the server copy? Export a backup first if you need this edit.'))return;clearPending();syncRevision=null;syncPhase='connecting';pullWorkspace(true);}
-function connectServer(){if(syncBusy){toast('Finish saving before changing the server key.');return;}const token=prompt('Enter the private SHOP BRAIN companion write key. Do not share it.',apiToken||'');if(token===null)return;if(!storeApiToken(token.trim())){toast('Invalid key or browser storage unavailable');return;}if(pending){renderSyncStatus();toast('Pending edit retained. Retry only against the intended server.');}else pullWorkspace(true);}
+function connectServer(){if(syncBusy){toast('Finish saving before changing the server key.');return;}const token=prompt('Enter the private SHOP BRAIN companion write key. Do not share it.',apiToken||'');if(token===null)return;if(!storeApiToken(token.trim())){toast('Invalid key or browser storage unavailable');return;}if(pending){renderSyncStatus();toast('Pending edit retained. Retry only against the intended server.');}else {pullWorkspace(true);fetchSystem();}}
 
 function clock(){const d=new Date();$('clock').textContent=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});$('clockdate').textContent=d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});}
 function action(label,cmd,id='',cls='small quiet'){return '<button type="button" class="'+cls+'" data-do="'+cmd+'" data-id="'+esc(id)+'">'+esc(label)+'</button>';}
@@ -395,7 +396,7 @@ function renderSystem(){
   const flags=d.power_flags, known=Number.isInteger(flags);
   const power=!known?'Unavailable':flags&1?'Undervoltage now':flags&0x10000?'Past undervoltage':flags&0xF000F?'Power/throttle flags':'Normal';
   const pclass=!known?'':flags&1?'bad':flags&0xF000F?'warn':'good';
-  html='<div class="sys-grid">'+systemMetric('CPU load · 1 min',num(d.cpu_load)+(d.cpu_cores?' / '+d.cpu_cores:''))+systemMetric('RAM used',num(d.ram_used_pct,'%'),d.ram_used_pct)+systemMetric('Storage free',num(d.storage_free_gib,' GiB'),d.storage_used_pct)+systemMetric('Pi temperature',num(d.temperature_c,'°C'))+'</div><div class="sys-lines">'+systemLine('Power',power,pclass)+systemLine('Database',d.database_ok?'Online · rev '+d.revision:'Unavailable',d.database_ok?'good':'bad')+systemLine('Calendar',googleStatus.startsWith('Google synced')?'Connected':bridge?'Connecting / check sync':'Not paired',googleStatus.startsWith('Google synced')?'good':'')+systemLine('Codex allowance','Not linked')+'</div><div class="sys-caption">'+esc(systemError?'Stale · '+systemError:'Live Pi metrics · updated '+new Date(d.sampled).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}))+'</div>';
+  html='<div class="sys-grid">'+systemMetric('CPU load · 1 min',num(d.cpu_load)+(d.cpu_cores?' / '+d.cpu_cores:''))+systemMetric('RAM used',num(d.ram_used_pct,'%'),d.ram_used_pct)+systemMetric('Storage free',num(d.storage_free_gib,' GiB'),typeof d.storage_used_pct==='number'?100-d.storage_used_pct:null)+systemMetric('Pi temperature',num(d.temperature_c,'°C'))+'</div><div class="sys-lines">'+systemLine('Power',power,pclass)+systemLine('Database',d.database_ok?'Online · rev '+d.revision:'Unavailable',d.database_ok?'good':'bad')+systemLine('Calendar',googleStatus.startsWith('Google synced')?'Connected':bridge?'Connecting / check sync':'Not paired',googleStatus.startsWith('Google synced')?'good':'')+systemLine('Codex allowance','Not linked')+'</div><div class="sys-caption">'+esc(systemError?'Stale · '+systemError:'Live Pi metrics · updated '+new Date(d.sampled).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}))+'</div>';
  }
  targets.forEach(t=>{if(t)t.innerHTML=html;});
 }
