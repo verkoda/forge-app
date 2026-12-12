@@ -21,7 +21,7 @@ body.companion .tv-hint{display:none}
 @media(min-width:1101px){body:not(.companion) main{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:16px}body:not(.companion) .panel{padding:16px}}
 </style></head><body>
 <header class="header"><div class="brand"><div class="mark" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M3 13 14 4l11 9v12H3Z M8 25V13h12v12 M8 17h12 M8 21h12"/></svg></div><div><div class="eyebrow amber">Personal operations / Garage</div><h1>HOMESTEAD</h1><div class="tagline muted" id="tagline">Make progress. Not more lists.</div></div></div><div class="clock"><strong id="clock">--:--</strong><small id="clockdate">Local time</small></div></header>
-<div class="bar"><div class="status" id="save-status">Local workspace · v0.2.1</div><div class="tv-hint">TV DISPLAY · Manage from HOMESTEAD Companion</div><div class="actions"><button class="primary" data-do="add-task">+ Task</button><button data-do="add-project">+ Project</button><button data-do="add-buy">+ Purchase</button><button data-do="settings">Settings</button><button id="view-switch" data-do="switch-view">Companion ↗</button><button id="fullscreen" data-do="fullscreen">Fullscreen</button></div></div>
+<div class="bar"><div class="status" id="save-status">Local workspace · v0.2.2</div><div class="tv-hint">TV DISPLAY · Manage from HOMESTEAD Companion</div><div class="actions"><button class="primary" data-do="add-task">+ Task</button><button data-do="add-project">+ Project</button><button data-do="add-buy">+ Purchase</button><button data-do="settings">Settings</button><button id="view-switch" data-do="switch-view">Companion ↗</button><button id="fullscreen" data-do="fullscreen">Fullscreen</button></div></div>
 <main>
 <div class="col">
 <section class="panel focus" id="focus-panel"><div id="focus"><div class="eyebrow amber">01 / Current focus</div><h2>Choose one thing.</h2><p class="next">Your selected next action appears here.</p></div></section>
@@ -37,7 +37,7 @@ body.companion .tv-hint{display:none}
 <section class="panel"><div class="panelhead"><div><h2>Calendar</h2><div id="google-status" class="eyebrow">Google not connected</div></div><button class="small quiet" data-do="google">Connect</button></div><div id="calendar"></div><div class="panelhead" style="margin:14px 0 5px"><h2 id="agenda-title">Upcoming</h2><button class="small quiet" data-do="add-event">+ Event</button></div><div id="agenda"></div></section>
 <section class="panel"><div class="panelhead"><div><h2>Weather</h2><div class="eyebrow" id="weather-location">Cabot, AR</div></div><button class="small quiet" data-do="weather">Refresh</button></div><div id="weather"><p class="empty">Fetching weather…</p></div><small>Forecast: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></small></section>
 </div>
-</main><footer class="foot"><span>HOMESTEAD / GARAGE · v0.2.1</span><span>Local-first · No credentials in source · Cross-device sync pending</span></footer><div class="notice" id="toast" role="status" hidden></div>
+</main><footer class="foot"><span>HOMESTEAD / GARAGE · v0.2.2</span><span>Local-first · No credentials in source · Cross-device sync pending</span></footer><div class="notice" id="toast" role="status" hidden></div>
 <dialog id="editor"><form id="editform"><h2 id="edit-title">Edit</h2><div id="fields"></div><div class="dialog-actions"><button type="button" id="delete" class="danger quiet">Delete</button><button type="button" data-do="close">Cancel</button><button class="primary" type="submit" id="save">Save</button></div></form></dialog>
 <input type="file" id="import-file" accept="application/json,.json" hidden>
 <noscript><p style="padding:24px">JavaScript is required for interactive features. Open this page in a full browser such as Chromium or Safari.</p></noscript>
@@ -100,4 +100,29 @@ window.addEventListener('storage',e=>{if(e.key===KEY){state=load();render();}});
 if(companion){document.body.classList.add('companion');$('view-switch').textContent='Wall display ↗';$('fullscreen').classList.add('hide');$('tagline').textContent='Companion / quick capture & control';}
 if(!companion){$('tagline').textContent='Garage / at a glance';googleStatus='Google display sync pending';}
 clock();setInterval(clock,15000);if(companion)save();render();fetchWeather();setInterval(fetchWeather,900000);setInterval(()=>{if(!companion){month=dateObj(today());month.setDate(1);}renderCalendar();lockDisplay();},60000);
+
+/* TV-only update polling. An ordinary reload is needed once to install this checker. */
+const APP_VERSION='0.2.2';
+let updateBusy=false;
+async function checkUpdate(){
+ if(companion||updateBusy||!/^https?:$/.test(location.protocol))return;
+ updateBusy=true;
+ try{
+  const url=new URL('version.json',location.href);
+  url.searchParams.set('_',String(Date.now()));
+  const response=await fetch(url.href,{cache:'no-store'});
+  if(!response.ok)return;
+  const data=await response.json();
+  const remote=String(data.version||'');
+  if(!/^\d+\.\d+\.\d+$/.test(remote))return;
+  const a=remote.split('.').map(Number),b=APP_VERSION.split('.').map(Number);
+  const newer=a[0]>b[0]||(a[0]===b[0]&&(a[1]>b[1]||(a[1]===b[1]&&a[2]>b[2])));
+  if(newer){
+   const target=new URL(location.href);target.searchParams.set('_v',remote+'-'+Date.now());
+   location.replace(target.href);
+  }
+ }catch(e){/* Offline: keep displaying the current version. */}
+ finally{updateBusy=false;}
+}
+if(!companion){setInterval(checkUpdate,60000);setTimeout(checkUpdate,5000);}
 </script></body></html>
