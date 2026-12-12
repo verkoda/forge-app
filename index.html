@@ -444,18 +444,18 @@ let printerData=null,printerBusy=false,printerError='';
 function renderPrinter(){
  const el=$('printer-live');if(!el)return;
  const d=printerData;
- if(!d||d.connection==='not_configured'){
+ if((!d&&!printerError)||d?.connection==='not_configured'){
   el.innerHTML=companion?'<p class="empty" style="margin-bottom:10px">'+esc(printerError||'Live A1 monitoring not configured. Manual queue remains available.')+'</p>':'';
   return;
  }
- const live=d.fresh===true&&!printerError, state=live?d.state:'UNKNOWN';
+ const live=d?.fresh===true&&!printerError, state=live?d.state:'UNKNOWN';
  const labels={RUNNING:'Printing',PAUSE:'Paused',PREPARE:'Preparing',SLICING:'Slicing',INIT:'Initializing',FINISH:'Print complete',FAILED:'Print failed',IDLE:'Idle',UNKNOWN:'Waiting for status'};
  const connectionLabels={stale:'Telemetry stale',offline:'Printer offline',connecting:'Connecting',waiting_for_report:'Waiting for report',authentication_or_connection_failed:'Connection rejected',mqtt_dependency_missing:'MQTT package missing',configuration_or_tls_error:'Configuration / TLS error'};
- const label=live?(labels[state]||'Unknown status'):(printerError||connectionLabels[d.connection]||'Printer unavailable');
+ const label=live?(labels[state]||'Unknown status'):(printerError||connectionLabels[d?.connection]||'Printer unavailable');
  const kind=live?({RUNNING:'running',FINISH:'finish',FAILED:'failed',PAUSE:'pause',PREPARE:'running'}[state]||''):'';
  const n=(v,suffix='')=>typeof v==='number'&&Number.isFinite(v)?Math.round(v)+suffix:'—';
  const progress=live&&typeof d.progress==='number'&&Number.isFinite(d.progress)?Math.max(0,Math.min(100,d.progress)):null;
- const eta=live&&state==='RUNNING'&&typeof d.remaining_min==='number'&&Number.isFinite(d.remaining_min)?new Date(Date.now()+d.remaining_min*60000).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'—';
+ const eta=live&&state==='RUNNING'&&typeof d.remaining_min==='number'&&Number.isFinite(d.remaining_min)?new Date((Number.isFinite(Date.parse(d.sampled))?Date.parse(d.sampled):Date.now())+d.remaining_min*60000).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'—';
  const detail=(title,value)=>'<span>'+esc(title)+' <strong>'+esc(value)+'</strong></span>';
  let details='';
  if(live){details=detail('Remaining',n(d.remaining_min,' min'))+detail('ETA',eta)+detail('Layer',d.layer!=null&&d.total_layers!=null?n(d.layer)+' / '+n(d.total_layers):'—')+detail('Nozzle',n(d.nozzle_c,'°C'))+detail('Bed',n(d.bed_c,'°C'));if(d.print_error)details+=detail('Error',String(d.print_error));}
