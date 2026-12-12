@@ -1,22 +1,11 @@
-# SHOP BRAIN — v0.2.6
+# SHOP BRAIN — v0.3.0 (staging)
 
-Personal operations dashboard for a non-touch TV driven by a Raspberry Pi. The original household command center is preserved on `family-command-center`.
+This branch introduces the Pi-hosted workspace service, with the approved v0.2.6 TV layout unchanged. See [server staging instructions](server/README.md) before running. Do not deploy this branch through GitHub Pages or change the working kiosk yet.
 
-## Interfaces
+- Python standard-library HTTP API, SQLite WAL database, separate read/write pairing tokens.
+- Revision-checked updates, local cache and pending edit recovery, daily backup service templates.
+- TV polls every five seconds; companion every ten seconds; local server must be running.
+- Existing Google Calendar and weather integration preserved; calendar pairing is per browser origin.
+- Future: safe automatic release deployment, authenticated remote access deployment, live Bambu telemetry, CYD API, full companion redesign and searchable project history.
 
-- TV: `index.html` (default). Passive dashboard, no editing controls; run in Chromium kiosk mode.
-- Companion: `index.html?view=companion`. Mobile-first editing and setup, including Google Calendar configuration, weather location, tasks, focus, projects, print queue, purchases and backups.
-
-## Current features and limits
-
-EXPO's graphite/amber palette; current focus; now/next/later task queue; brain dump; manually managed print station; active projects; purchase estimates and target dates; local calendar; Open-Meteo weather forecast; Google Calendar read-only Apps Script bridge for companion and unattended TV (requires one-time Google authorization and deployment; live account/browser test pending). See [calendar setup](google-calendar/README.md). Pairing credentials are stored separately in each browser, outside workspace backups.
-
-State is stored in browser localStorage; two tabs on the same origin/browser profile can share local edits. A phone and a Pi cannot yet synchronize. An authenticated shared backend for workspace data is the next deployment milestone. Printer telemetry is not integrated. Do not commit personal appointments, credentials or tokens. Weather defaults to approximate Cabot, AR coordinates, configurable from companion.
-
-## Run
-
-Serve the repository root through a static HTTP server or GitHub Pages when enabled. For a Pi, launch Chromium with `--kiosk` and the TV URL. The actual TV layout and iOS companion still need hardware/browser acceptance tests. No build step or external JavaScript dependencies.
-
-The existing repository URL is retained for kiosk continuity. The TV automatically checks `version.json` every five seconds during testing and reloads when a newer release is available. Existing browser data is read from the previous storage key when necessary.
-
-TV v0.2.6: fixed landscape card layout, no scrolling, next two upcoming calendar entries only, compact manual print strip, and capped task/project/purchase previews. The full lists and month calendar remain in companion mode. Actual TV viewport acceptance test pending. The planned Pi-hosted Python/SQLite architecture is not part of this UI-only release.
+Run `python3 -m unittest discover -s server -v` from the checkout before deployment. See staging guide for acceptance tests and rollback. No credentials or personal workspace data belong in the repository.
