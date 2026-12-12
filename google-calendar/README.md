@@ -31,3 +31,7 @@ After the companion connects successfully, reopen Connect and choose Copy TV set
 ## Scope
 
 Read-only Google Calendar, including recurring instances and multi-day events. Editing Google events remains in Google Calendar. Local SHOP BRAIN tasks/projects/settings still do not synchronize across devices. This bridge is source code ready to deploy, not an already-authorized live service.
+
+## Shared calendar colors (v0.2.7)
+
+In private Script Properties set CALENDAR_IDS to primary followed by the shared calendar ID, separated by a comma. Set CALENDAR_LABELS to the corresponding comma-separated display names in the same order. The first calendar is orange and the second purple. Unlabeled calendars show Google. All paired devices can read the configured calendars. Keep IDs and labels out of the repository. For an existing deployment update Code.gs and deploy a new version under the existing deployment to retain its URL.
