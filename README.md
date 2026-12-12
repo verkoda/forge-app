@@ -1,6 +1,6 @@
 # SHOP BRAIN — v0.3.0 (staging)
 
-This branch introduces the Pi-hosted workspace service, with the approved v0.2.6 TV layout unchanged. See [server staging instructions](server/README.md) before running. Do not deploy this branch through GitHub Pages or change the working kiosk yet.
+This branch introduces the Pi-hosted workspace service, with the approved v0.2.6 TV layout and production v0.2.7 calendar colors preserved. See [server staging instructions](server/README.md) before running. Do not deploy this branch through GitHub Pages or change the working kiosk yet.
 
 - Python standard-library HTTP API, SQLite WAL database, separate read/write pairing tokens.
 - Revision-checked updates, local cache and pending edit recovery, daily backup service templates.
