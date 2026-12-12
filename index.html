@@ -124,5 +124,5 @@ async function checkUpdate(){
  }catch(e){/* Offline: keep displaying the current version. */}
  finally{updateBusy=false;}
 }
-if(!companion){setInterval(checkUpdate,60000);setTimeout(checkUpdate,5000);}
+if(!companion){setInterval(checkUpdate,5000);setTimeout(checkUpdate,1000);}
 </script></body></html>
