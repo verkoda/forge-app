@@ -1,4 +1,4 @@
-# HOMESTEAD / GARAGE — v0.2.1
+# SHOP BRAIN — v0.2.4
 
 Personal operations dashboard for a non-touch TV driven by a Raspberry Pi. The original household command center is preserved on `family-command-center`.
 
@@ -16,3 +16,5 @@ State is stored in browser localStorage; two tabs on the same origin/browser pro
 ## Run
 
 Serve the repository root through a static HTTP server or GitHub Pages when enabled. For a Pi, launch Chromium with `--kiosk` and the TV URL. The actual TV layout and iOS companion still need hardware/browser acceptance tests. No build step or external JavaScript dependencies except Google Identity Services when connecting Google.
+
+The existing repository URL is retained for kiosk continuity. The TV automatically checks `version.json` every five seconds during testing and reloads when a newer release is available. Existing browser data is read from the previous storage key when necessary.
