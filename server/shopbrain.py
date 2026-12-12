@@ -3,6 +3,9 @@
 import argparse
 import datetime as dt
 import hmac
+import hashlib
+import math
+import uuid
 import json
 import os
 from pathlib import Path
@@ -66,6 +69,7 @@ def initialize(path):
         db.execute("PRAGMA journal_mode=WAL")
         db.execute("CREATE TABLE IF NOT EXISTS workspace (id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, state TEXT NOT NULL, updated TEXT NOT NULL)")
         db.execute("CREATE TABLE IF NOT EXISTS revisions (revision INTEGER PRIMARY KEY, state TEXT NOT NULL, updated TEXT NOT NULL)")
+        db.execute("CREATE TABLE IF NOT EXISTS capture_receipts (request_id TEXT PRIMARY KEY, digest TEXT NOT NULL, receipt TEXT NOT NULL)")
     os.chmod(path, 0o600)
 
 def snapshot(db):
@@ -86,12 +90,67 @@ def write_state(path, revision, state):
         current = snapshot(db)
         if current["revision"] != revision:
             return False, current
-        new = revision + 1
-        now = dt.datetime.now(dt.timezone.utc).isoformat()
-        db.execute("INSERT INTO workspace VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,state=excluded.state,updated=excluded.updated", (new, encoded, now))
-        db.execute("INSERT INTO revisions VALUES(?,?,?)", (new, encoded, now))
-        db.execute("DELETE FROM revisions WHERE revision <= ?", (new - 100,))
-        return True, {"revision": new, "state": state, "updated": now}
+        return True, persist_workspace(db, revision, state, encoded)
+
+def persist_workspace(db, revision, state, encoded):
+    new = revision + 1
+    now = dt.datetime.now(dt.timezone.utc).isoformat()
+    db.execute("INSERT INTO workspace VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,state=excluded.state,updated=excluded.updated", (new, encoded, now))
+    db.execute("INSERT INTO revisions VALUES(?,?,?)", (new, encoded, now))
+    db.execute("DELETE FROM revisions WHERE revision <= ?", (new - 100,))
+    return {"revision": new, "state": state, "updated": now}
+
+def capture_purchase(path, request):
+    """Append one planned purchase atomically; never place an order."""
+    if not isinstance(request, dict) or set(request) - {"request_id","title","cost","project","due","notes"}:
+        raise ValueError("Invalid capture fields")
+    rid = request.get("request_id")
+    if not isinstance(rid,str) or str(uuid.UUID(rid)) != rid:
+        raise ValueError("Canonical UUID required")
+    title = request.get("title")
+    cost = request.get("cost")
+    project = request.get("project","")
+    due = request.get("due","")
+    notes = request.get("notes","")
+    if not isinstance(title,str) or not 0 < len(title.strip()) <= 240:
+        raise ValueError("Invalid title")
+    if type(cost) not in (int,float) or not math.isfinite(cost) or not 0 <= cost <= 1000000 or round(cost,2) != cost:
+        raise ValueError("Invalid USD total estimate")
+    if not all(isinstance(v,str) for v in (project,due,notes)) or len(project)>256 or len(notes)>2000:
+        raise ValueError("Invalid capture details")
+    if due and (not re.fullmatch(r"\d{4}-\d{2}-\d{2}",due) or dt.date.fromisoformat(due).isoformat()!=due):
+        raise ValueError("Invalid due date")
+    item = {"id":"stray-"+rid,"title":title.strip(),"cost":round(cost,2),
+            "project":project,"due":due,"notes":notes,"status":"Need to buy",
+            "source":"Stray"}
+    digest = hashlib.sha256(json.dumps(item,sort_keys=True,ensure_ascii=False,separators=(",",":")).encode()).hexdigest()
+    with connect(path) as db:
+        db.execute("BEGIN IMMEDIATE")
+        old = db.execute("SELECT digest,receipt FROM capture_receipts WHERE request_id=?",(rid,)).fetchone()
+        if old:
+            if not hmac.compare_digest(digest,old[0]):
+                return 409, {"error":"Request ID already used for different details"}
+            return 200, {**json.loads(old[1]),"duplicate":True}
+        current = snapshot(db)
+        state = current["state"]
+        if state is None:
+            return 409, {"error":"Initialize workspace first"}
+        if project and not any(p["id"]==project and p.get("status")!="Done" for p in state["projects"]):
+            return 409, {"error":"Unknown or closed project"}
+        if any(p["id"]==item["id"] for p in state["purchases"]):
+            return 409, {"error":"Purchase ID already exists"}
+        state["purchases"].append(item)
+        if not valid_state(state):
+            raise ValueError("Workspace limit reached")
+        encoded=json.dumps(state,ensure_ascii=False,separators=(",",":"),allow_nan=False)
+        if len(encoded.encode("utf-8")) > MAX_BODY-4096:
+            raise ValueError("Workspace limit reached")
+        saved=persist_workspace(db,current["revision"],state,encoded)
+        receipt={"request_id":rid,"purchase_id":item["id"],"title":item["title"],
+                 "cost":item["cost"],"status":item["status"],"revision":saved["revision"]}
+        db.execute("INSERT INTO capture_receipts VALUES(?,?,?)",(rid,digest,json.dumps(receipt,ensure_ascii=False)))
+        return 201, {**receipt,"duplicate":False}
+
 
 def system_status(path):
     """Read-only operational metrics; unavailable readings are null."""
@@ -175,8 +234,22 @@ class Handler(BaseHTTPRequestHandler):
         if hmac.compare_digest(supplied, self.server.read_token):
             return "read"
         return ""
+    def capture_authorized(self):
+        expected = getattr(self.server, "capture_token", "")
+        supplied = self.headers.get("Authorization","")
+        return bool(expected and TOKEN_RE.fullmatch(expected) and hmac.compare_digest(supplied,"Bearer "+expected))
     def do_GET(self):
         path = urlsplit(self.path).path
+        if path == "/api/capture/projects":
+            if not self.capture_authorized():
+                return self.send_json(401, {"error":"Unauthorized"})
+            try:
+                with connect(self.server.database) as db:
+                    state = snapshot(db)["state"]
+                    projects = [{"id":p["id"],"title":p["title"]} for p in state["projects"] if p.get("status")!="Done"] if state else []
+                    return self.send_json(200, {"initialized":state is not None,"projects":projects})
+            except sqlite3.Error:
+                return self.send_json(503, {"error":"Database unavailable"})
         if path == "/api/health":
             return self.send_json(200, {"service":"shopbrain","api":1})
         if path == "/api/printer":
@@ -201,6 +274,26 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_bytes(200, (ROOT / filename).read_bytes(), mime)
         except OSError:
             return self.send_json(503, {"error":"Application files unavailable"})
+    def do_POST(self):
+        if urlsplit(self.path).path != "/api/capture/purchases":
+            return self.send_json(404, {"error":"Not found"})
+        if not self.capture_authorized():
+            return self.send_json(401, {"error":"Unauthorized"})
+        if self.headers.get("Content-Type","").split(";")[0].strip() != "application/json":
+            return self.send_json(415, {"error":"JSON required"})
+        try:
+            size=int(self.headers.get("Content-Length","0"))
+            if not 0<size<=16384:
+                return self.send_json(413, {"error":"Invalid request size"})
+            raw=self.rfile.read(size)
+            if len(raw)!=size:
+                raise ValueError("Incomplete request")
+            status, receipt=capture_purchase(self.server.database,json.loads(raw))
+            return self.send_json(status,receipt)
+        except (ValueError,TypeError,AttributeError,OverflowError,UnicodeError):
+            return self.send_json(400, {"error":"Invalid capture"})
+        except sqlite3.Error:
+            return self.send_json(503, {"error":"Database unavailable"})
     def do_PUT(self):
         if urlsplit(self.path).path != "/api/workspace":
             return self.send_json(404, {"error":"Not found"})
@@ -251,7 +344,11 @@ def main():
     write = os.environ.get("SHOPBRAIN_WRITE_TOKEN","")
     if not TOKEN_RE.fullmatch(read) or not TOKEN_RE.fullmatch(write) or read == write:
         p.error("Configure distinct 64-character hex read and write tokens")
+    capture = os.environ.get("SHOPBRAIN_CAPTURE_TOKEN","")
+    if capture and (not TOKEN_RE.fullmatch(capture) or capture in (read,write)):
+        p.error("Capture token must be distinct 64-character hex")
     httpd = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    httpd.capture_token = capture
     httpd.database, httpd.read_token, httpd.write_token = args.db, read, write
     httpd.printer = Monitor()
     httpd.printer.start()
