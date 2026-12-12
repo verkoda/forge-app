@@ -84,7 +84,7 @@ body:not(.companion) .foot{flex:none;max-width:none;width:100%;padding:0 var(--t
 .day-marks{display:flex;gap:3px}.day-marks .dot{background:var(--owner,currentColor);width:6px;height:6px}
 </style></head><body>
 <header class="header"><div class="brand"><div class="mark" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M3 13 14 4l11 9v12H3Z M8 25V13h12v12 M8 17h12 M8 21h12"/></svg></div><div><div class="eyebrow amber">Personal operations / Garage</div><h1>SHOP BRAIN</h1><div class="tagline muted" id="tagline">Make progress. Not more lists.</div></div></div><div class="clock"><strong id="clock">--:--</strong><small id="clockdate">Local time</small></div></header>
-<div class="bar"><div class="status" id="save-status">Local workspace · v0.3.0</div><div class="tv-hint"><span style="color:#FFB340;font-weight:750;letter-spacing:1px">SHOP BRAIN / V0.3.0</span> &nbsp;·&nbsp; TV DISPLAY</div><div class="actions"><button class="primary" data-do="add-task">+ Task</button><button data-do="add-project">+ Project</button><button data-do="add-buy">+ Purchase</button><button data-do="settings">Settings</button><button class="quiet" data-do="sync-connect">Server connection</button><button id="sync-init" class="primary hide" data-do="sync-init">Initialize database</button><button id="sync-retry" class="primary hide" data-do="sync-retry">Retry pending save</button><button id="sync-discard" class="danger quiet hide" data-do="sync-discard">Discard pending edit</button><button id="view-switch" data-do="switch-view">Companion ↗</button><button id="fullscreen" data-do="fullscreen">Fullscreen</button></div></div>
+<div class="bar"><div class="status" id="save-status">Local workspace · v0.3.1</div><div class="tv-hint"><span style="color:#FFB340;font-weight:750;letter-spacing:1px">SHOP BRAIN / V0.3.1</span> &nbsp;·&nbsp; TV DISPLAY</div><div class="actions"><button class="primary" data-do="add-task">+ Task</button><button data-do="add-project">+ Project</button><button data-do="add-buy">+ Purchase</button><button data-do="settings">Settings</button><button class="quiet" data-do="sync-connect">Server connection</button><button id="sync-init" class="primary hide" data-do="sync-init">Initialize database</button><button id="sync-retry" class="primary hide" data-do="sync-retry">Retry pending save</button><button id="sync-discard" class="danger quiet hide" data-do="sync-discard">Discard pending edit</button><button id="view-switch" data-do="switch-view">Companion ↗</button><button id="fullscreen" data-do="fullscreen">Fullscreen</button></div></div>
 <main>
 <div class="col">
 <section class="panel focus" id="focus-panel"><div id="focus"><div class="eyebrow amber">01 / Current focus</div><h2>Choose one thing.</h2><p class="next">Your selected next action appears here.</p></div></section>
@@ -100,7 +100,7 @@ body:not(.companion) .foot{flex:none;max-width:none;width:100%;padding:0 var(--t
 <section class="panel" id="calendar-panel"><div class="panelhead"><div><h2>Calendar</h2><div id="google-status" class="eyebrow">Google not connected</div></div><button class="small quiet" data-do="google">Connect</button></div><div id="calendar"></div><div class="panelhead" style="margin:14px 0 5px"><h2 id="agenda-title">Upcoming</h2><button class="small quiet" data-do="add-event">+ Event</button></div><div id="agenda"></div></section>
 <section class="panel" id="weather-panel"><div class="panelhead"><div><h2>Weather</h2><div class="eyebrow" id="weather-location">Cabot, AR</div></div><button class="small quiet" data-do="weather">Refresh</button></div><div id="weather"><p class="empty">Fetching weather…</p></div><small>Forecast: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></small></section>
 </div>
-</main><footer class="foot"><span>SHOP BRAIN / GARAGE · v0.3.0</span><span>Pi workspace API · Private device pairing · v0.3 preview</span></footer><div class="notice" id="toast" role="status" hidden></div>
+</main><footer class="foot"><span>SHOP BRAIN / GARAGE · v0.3.1</span><span>Pi workspace API · Private device pairing · v0.3 preview</span></footer><div class="notice" id="toast" role="status" hidden></div>
 <dialog id="editor"><form id="editform"><h2 id="edit-title">Edit</h2><div id="fields"></div><div class="dialog-actions"><button type="button" id="delete" class="danger quiet">Delete</button><button type="button" data-do="close">Cancel</button><button class="primary" type="submit" id="save">Save</button></div></form></dialog>
 <input type="file" id="import-file" accept="application/json,.json" hidden>
 <noscript><p style="padding:24px">JavaScript is required for interactive features. Open this page in a full browser such as Chromium or Safari.</p></noscript>
@@ -132,19 +132,19 @@ function commit(s){stageWorkspace(s);}
 
 /* Same-origin Pi API. This branch is for the local server, not GitHub Pages. */
 const SYNC_TOKEN_KEY='shopbrain.api.token.v1', PENDING_KEY='shopbrain.api.pending.v1';
-let apiToken='',syncRevision=null,syncPhase='connecting',syncBusy=false,pending=null,serverEpoch=0;
+let apiToken='',syncRevision=null,syncPhase='connecting',syncBusy=false,pending=null,serverEpoch=0,readEpoch=0,readBusy=false;
 try{apiToken=localStorage.getItem(SYNC_TOKEN_KEY)||'';const draft=JSON.parse(localStorage.getItem(PENDING_KEY)||'null');if(draft&&Number.isInteger(draft.revision)&&draft.revision>=0&&validState(draft.state))pending=draft;}catch(e){}
 if(!companion)pending=null;
 if(pending){state=pending.state;syncRevision=pending.revision;syncPhase='pending';}
 function renderSyncStatus(){
  const labels={connecting:'Connecting to Pi…',unpaired:'Server not paired',empty:'Database empty · initialize from companion',ready:'Synced to Pi',saving:'Saving to Pi…',pending:'Unsaved changes · retry or export backup',conflict:'Conflict · export pending changes before discarding',offline:'Pi unavailable · showing local cache',auth:'Server key rejected',invalid:'Workspace rejected · export backup'};
- $('save-status').textContent=(labels[syncPhase]||syncPhase)+(syncRevision!==null&&syncPhase==='ready'?' · rev '+syncRevision:'')+(!storageOk?' · local cache unavailable':'');
+ $('save-status').textContent=(syncPhase==='ready'&&readBusy?'Checking for updates · editing available':labels[syncPhase]||syncPhase)+(syncRevision!==null&&syncPhase==='ready'?' · rev '+syncRevision:'')+(!storageOk?' · local cache unavailable':'');
  if(companion){$('sync-init').classList.toggle('hide',syncPhase!=='empty');$('sync-retry').classList.toggle('hide',!pending||syncBusy);$('sync-discard').classList.toggle('hide',!pending||syncBusy);}
 }
 function storeApiToken(token){
  if(!/^[0-9a-f]{64}$/.test(token))return false;
  try{localStorage.setItem(SYNC_TOKEN_KEY,token);}catch(e){return false;}
- apiToken=token;serverEpoch++;syncRevision=null;syncPhase=pending?'pending':'connecting';return true;
+ cancelRead();apiToken=token;serverEpoch++;syncRevision=null;syncPhase=pending?'pending':'connecting';return true;
 }
 function applyServerPair(){
  const params=new URLSearchParams(location.hash.slice(1));
@@ -154,25 +154,41 @@ function applyServerPair(){
  try{const u=new URL(location.href);u.hash=params.toString();history.replaceState(null,'',u.href);}catch(e){}
  if(!storeApiToken(token))syncPhase='unpaired';
 }
+function cancelRead(){readEpoch++;readBusy=false;}
 function canEdit(){return companion&&syncPhase==='ready'&&!syncBusy&&!pending&&Number.isInteger(syncRevision);}
-function requireEdit(){if(canEdit())return true;toast('Connect and finish synchronizing before editing.');return false;}
+function requireEdit(){
+ if(canEdit()){cancelRead();renderSyncStatus();return true;}
+ toast(syncBusy||syncPhase==='saving'?'Saving your previous change — try again when saved.':pending?'An unsaved edit needs retry or recovery first.':'Connect to the Pi before editing.');
+ return false;
+}
 async function workspaceRequest(method='GET',body){
  const ctl=new AbortController(), timer=setTimeout(()=>ctl.abort(),10000);
  try{const headers={Authorization:'Bearer '+apiToken};if(body!==undefined)headers['Content-Type']='application/json';const res=await fetch('/api/workspace',{method,headers,body:body===undefined?undefined:JSON.stringify(body),credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:ctl.signal});let data;try{data=await res.json();}catch(e){throw Error('Invalid server response');}return {status:res.status,data};}finally{clearTimeout(timer);}
 }
 function applyWorkspace(data){if(!Number.isInteger(data.revision)||data.revision<1||!validState(data.state))throw Error('Invalid server workspace');state=data.state;syncRevision=data.revision;syncPhase='ready';save();render();}
 async function pullWorkspace(force=false){
- if(syncBusy||pending)return;
+ if(syncBusy||readBusy||pending)return;
  if(!apiToken){syncPhase='unpaired';renderSyncStatus();return;}
- if(companion&&!force&&$('editor').open)return;
- syncBusy=true;const epoch=serverEpoch;
- try{const res=await workspaceRequest();if(epoch!==serverEpoch)return;if(res.status===401||res.status===403){syncPhase='auth';return;}if(res.status!==200)throw Error('Server unavailable');if(res.data.revision===0&&res.data.state===null){syncRevision=0;syncPhase='empty';return;}if(res.data.revision!==syncRevision||syncPhase!=='ready'){const weatherChanged=state.settings.lat!==res.data.state?.settings?.lat||state.settings.lon!==res.data.state?.settings?.lon;applyWorkspace(res.data);if(weatherChanged){weatherData=null;fetchWeather();}}}catch(e){if(epoch===serverEpoch)syncPhase='offline';}finally{syncBusy=false;renderSyncStatus();}
+ if(companion&&$('editor').open&&!force)return;
+ readBusy=true;const epoch=serverEpoch,request=++readEpoch;renderSyncStatus();
+ try{
+  const res=await workspaceRequest();
+  if(epoch!==serverEpoch||request!==readEpoch||pending||(companion&&$('editor').open&&!force))return;
+  if(res.status===401||res.status===403){syncPhase='auth';return;}
+  if(res.status!==200)throw Error('Server unavailable');
+  if(res.data.revision===0&&res.data.state===null){syncRevision=0;syncPhase='empty';return;}
+  if(res.data.revision!==syncRevision||syncPhase!=='ready'){
+   const weatherChanged=state.settings.lat!==res.data.state?.settings?.lat||state.settings.lon!==res.data.state?.settings?.lon;
+   applyWorkspace(res.data);if(weatherChanged){weatherData=null;fetchWeather();}
+  }
+ }catch(e){if(epoch===serverEpoch&&request===readEpoch)syncPhase='offline';}
+ finally{if(request===readEpoch){readBusy=false;renderSyncStatus();}}
 }
 function persistPending(){try{localStorage.setItem(PENDING_KEY,JSON.stringify(pending));return true;}catch(e){storageOk=false;return false;}}
 function clearPending(){pending=null;try{localStorage.removeItem(PENDING_KEY);}catch(e){}}
 async function stageWorkspace(message){
  if(!companion||!Number.isInteger(syncRevision)||pending){toast('Cannot save until server is connected');return;}
- pending={revision:syncRevision,state:JSON.parse(JSON.stringify(state))};syncPhase='pending';persistPending();save();render();await pushPending(message);
+ cancelRead();pending={revision:syncRevision,state:JSON.parse(JSON.stringify(state))};syncPhase='pending';persistPending();save();render();await pushPending(message);
 }
 async function pushPending(message='Saved to Pi'){
  if(!companion||!pending||syncBusy||!apiToken)return;
@@ -181,7 +197,7 @@ async function pushPending(message='Saved to Pi'){
 }
 function initializeWorkspace(){if(!companion||syncPhase!=='empty'||syncBusy||pending)return;if(!confirm('Initialize the Pi database with the workspace currently shown on this device? Import your chosen backup first if needed.'))return;stageWorkspace('Database initialized');}
 function discardPending(){if(!companion||!pending||syncBusy)return;if(!confirm('Discard the unsaved local edit and reload the server copy? Export a backup first if you need this edit.'))return;clearPending();syncRevision=null;syncPhase='connecting';pullWorkspace(true);}
-function connectServer(){if(syncBusy)return;const token=prompt('Enter the private SHOP BRAIN companion write key. Do not share it.',apiToken||'');if(token===null)return;if(!storeApiToken(token.trim())){toast('Invalid key or browser storage unavailable');return;}if(pending){renderSyncStatus();toast('Pending edit retained. Retry only against the intended server.');}else pullWorkspace(true);}
+function connectServer(){if(syncBusy){toast('Finish saving before changing the server key.');return;}const token=prompt('Enter the private SHOP BRAIN companion write key. Do not share it.',apiToken||'');if(token===null)return;if(!storeApiToken(token.trim())){toast('Invalid key or browser storage unavailable');return;}if(pending){renderSyncStatus();toast('Pending edit retained. Retry only against the intended server.');}else pullWorkspace(true);}
 
 function clock(){const d=new Date();$('clock').textContent=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});$('clockdate').textContent=d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});}
 function action(label,cmd,id='',cls='small quiet'){return '<button type="button" class="'+cls+'" data-do="'+cmd+'" data-id="'+esc(id)+'">'+esc(label)+'</button>';}
@@ -246,13 +262,13 @@ async function loadGoogle(force=false){if(!bridge)return;if(calendarBusy&&!force
 function exportBackup(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='shop-brain-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 $('import-file').addEventListener('change',async e=>{try{const file=e.target.files[0];if(!file)return;const s=JSON.parse(await file.text());if(!validState(s))throw Error('Invalid backup');if(syncPhase==='empty'&&!pending&&!syncBusy){if(confirm('Load this backup locally for initial database setup?')){state=s;save();if($('editor').open)$('editor').close();render();toast('Backup loaded; select Initialize database');}return;}if(!requireEdit())return;if(confirm('Replace the shared workspace with this backup?')){state=s;if($('editor').open)$('editor').close();commit('Backup imported');weatherData=null;fetchWeather();}}catch(err){toast('Could not import backup');}finally{e.target.value='';}});
 document.addEventListener('click',e=>{if(!companion)return;const b=e.target.closest('[data-do]');if(!b)return;const cmd=b.dataset.do,id=b.dataset.id;const localActions=['sync-connect','sync-init','sync-retry','sync-discard','google','copy-pair','calendar-refresh','disconnect','weather','export','import','close','switch-view','fullscreen','prev-month','next-month','select-day','today','upcoming','settings'];if(!localActions.includes(cmd)&&!requireEdit())return;const t=state.tasks.find(x=>x.id===id);if(cmd.startsWith('add-'))return openEdit(cmd.slice(4));if(cmd.startsWith('edit-'))return openEdit(cmd.slice(5),id);switch(cmd){case 'sync-connect':connectServer();break;case 'sync-init':initializeWorkspace();break;case 'sync-retry':pushPending();break;case 'sync-discard':discardPending();break;case 'settings':openEdit('settings');break;case 'close':$('editor').close();break;case 'toggle-task':if(t){t.done=!t.done;if(t.done&&state.focus===id)state.focus='';commit(t.done?'Task complete':'Task reopened');}break;case 'focus-task':if(t&&!t.done){state.focus=id;t.stage='Now';commit('Focus set');}break;case 'clear-focus':state.focus='';commit();break;case 'promote':{const i=state.inbox.find(x=>x.id===id);if(i){state.tasks.push({id:uid(),title:i.title,stage:'Next',category:'Other',project:'',due:'',notes:'',done:false});state.inbox=state.inbox.filter(x=>x.id!==id);commit('Moved to work queue');}break;}case 'remove-inbox':state.inbox=state.inbox.filter(x=>x.id!==id);commit('Removed');break;case 'start-print':case 'finish-print':{const p=state.prints.find(x=>x.id===id);if(p){p.status=cmd==='start-print'?'Printing':'Done';commit(cmd==='start-print'?'Print started':'Print finished');}break;}case 'prev-month':case 'next-month':month.setMonth(month.getMonth()+(cmd==='prev-month'?-1:1));selected=null;renderCalendar();if(bridge)loadGoogle(true);break;case 'select-day':selected=id;renderCalendar();break;case 'today':selected=today();month=dateObj(selected);month.setDate(1);renderCalendar();if(bridge)loadGoogle(true);break;case 'upcoming':selected=null;renderCalendar();break;case 'google':connectGoogle();break;case 'copy-pair':copyPair();break;case 'calendar-refresh':loadGoogle(true);break;case 'disconnect':disconnect();$('editor').close();toast('Disconnected on this device');break;case 'weather':fetchWeather();break;case 'export':exportBackup();break;case 'import':$('import-file').click();break;case 'switch-view':{const u=new URL(location.href);if(document.body.classList.contains('companion'))u.searchParams.delete('view');else u.searchParams.set('view','companion');location.href=u.href;break;}case 'fullscreen':if(document.fullscreenElement){document.exitFullscreen?.();}else if(document.documentElement.requestFullscreen){document.documentElement.requestFullscreen().catch(()=>toast('Fullscreen unavailable'));}else toast('Use Add to Home Screen or Chromium kiosk mode');break;}});
-window.addEventListener('storage',e=>{if(e.key===SYNC_TOKEN_KEY&&!pending){try{apiToken=localStorage.getItem(SYNC_TOKEN_KEY)||'';}catch(e){}serverEpoch++;syncRevision=null;syncPhase='connecting';pullWorkspace(true);}if(e.key===BRIDGE_KEY){calendarRequest++;calendarBusy=false;bridge=readBridge();googleEvents=[];calendarLastSuccess='';googleStatus=bridge?'Connecting to Google…':'Google not connected';renderCalendar();loadGoogle();}});
+window.addEventListener('storage',e=>{if(e.key===SYNC_TOKEN_KEY&&!pending){cancelRead();try{apiToken=localStorage.getItem(SYNC_TOKEN_KEY)||'';}catch(e){}serverEpoch++;syncRevision=null;syncPhase='connecting';pullWorkspace(true);}if(e.key===BRIDGE_KEY){calendarRequest++;calendarBusy=false;bridge=readBridge();googleEvents=[];calendarLastSuccess='';googleStatus=bridge?'Connecting to Google…':'Google not connected';renderCalendar();loadGoogle();}});
 if(companion){document.body.classList.add('companion');$('view-switch').textContent='Wall display ↗';$('fullscreen').classList.add('hide');$('tagline').textContent='Companion / quick capture & control';}
 if(!companion){$('tagline').textContent='Garage / at a glance';googleStatus=bridge?'Connecting to Google…':'Google not connected · pair in companion';}
 applyServerPair();applyPairing();clock();setInterval(clock,15000);render();pullWorkspace(true);setInterval(pullWorkspace,companion?10000:5000);loadGoogle();setInterval(loadGoogle,120000);fetchWeather();setInterval(fetchWeather,900000);setInterval(()=>{if(!companion){const nextMonth=dateObj(today());nextMonth.setDate(1);if(+nextMonth!==+month){month=nextMonth;loadGoogle(true);}}renderCalendar();lockDisplay();},60000);
 
 /* TV-only update polling. An ordinary reload is needed once to install this checker. */
-const APP_VERSION='0.3.0';
+const APP_VERSION='0.3.1';
 let updateBusy=false;
 async function checkUpdate(){
  if(companion||updateBusy||!/^https?:$/.test(location.protocol))return;
