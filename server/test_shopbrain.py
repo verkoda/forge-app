@@ -92,6 +92,18 @@ class WorkspaceTests(unittest.TestCase):
         with connect(dest) as db:
             self.assertEqual(snapshot(db)["state"],sample())
 
+    def test_system_status_requires_authentication(self):
+        self.assertEqual(self.request("/api/system")[0], 401)
+        status, metrics = self.request("/api/system", token=READ)
+        self.assertEqual(status, 200)
+        self.assertTrue(metrics["database_ok"])
+        self.assertEqual(metrics["revision"], 0)
+        self.assertIn("sampled", metrics)
+        self.assertIn("power_flags", metrics)
+        self.assertNotIn("state", metrics)
+        self.assertNotIn("token", metrics)
+        self.assertEqual(self.request("/api/system", token=WRITE)[0], 200)
+
     def test_private_files_not_served(self):
         self.assertEqual(self.request("/server/shopbrain.py")[0],404)
         self.assertEqual(self.request("/.git/config")[0],404)
