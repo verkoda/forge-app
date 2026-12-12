@@ -1,4 +1,4 @@
-# SHOP BRAIN v0.5.0 — Pi server staging
+# SHOP BRAIN v0.5.1 — Pi server staging
 
 This development branch must not be deployed via GitHub Pages. Keep the existing v0.2.7 kiosk and Google Calendar service in production until the new service passes acceptance tests. The original calendar bridge is unchanged.
 
@@ -58,3 +58,7 @@ Private configuration (never commit actual values): store `SHOPBRAIN_BAMBU_HOST`
 GET /api/printer requires either workspace access token, returns sanitized telemetry without printer credentials or serial. TV displays a compact live print strip while preserving the manual queue; mobile Shop displays progress, time remaining, estimated finish, layer, temperatures, error number and AMS slot material/color when provided. Unknown values show a dash. Offline/stale reports suppress active progress. Print history, automatic queue matching and CYD alerts are deliberately deferred until real printer job transitions are verified.
 
 Run all 17 Python tests (previous 12 plus five new tests). Stage with synthetic data first. On the real A1, verify successful TLS authentication, report freshness while idle and printing, partial updates, AMS slot mapping, pause/finish, disconnect/reconnect, and Bambu Studio/Handy continuing to work normally. Check actual screen fit and that the manual queue remains available. Do not alter printer security settings or cut over the production kiosk merely to test this feature.
+
+## v0.5.1 — Physical printer placement
+
+The TV printer tile is anchored in the bottom-left grid cell directly above the A1. It prioritizes state, job name, large progress percentage, progress bar, remaining time, estimated finish and a compact next-queued-job line. Detailed temperatures, layer count and AMS remain in the mobile Shop tab. The brain dump spans the remaining bottom-row columns. Verify physical TV fit, especially at 720p and with long print names; no production deployment performed.
