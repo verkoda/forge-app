@@ -104,6 +104,13 @@ class WorkspaceTests(unittest.TestCase):
         self.assertNotIn("token", metrics)
         self.assertEqual(self.request("/api/system", token=WRITE)[0], 200)
 
+    def test_printer_status_requires_authentication(self):
+        self.assertEqual(self.request("/api/printer")[0], 401)
+        status, payload = self.request("/api/printer", token=READ)
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["connection"], "not_configured")
+        self.assertFalse(payload["fresh"])
+
     def test_private_files_not_served(self):
         self.assertEqual(self.request("/server/shopbrain.py")[0],404)
         self.assertEqual(self.request("/.git/config")[0],404)
