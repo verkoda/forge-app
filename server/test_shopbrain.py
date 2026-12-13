@@ -165,6 +165,22 @@ class WorkspaceTests(unittest.TestCase):
             self.assertEqual(r.headers.get_content_type(), "application/manifest+json")
             self.assertEqual(json.load(r)["start_url"], "/?view=companion")
 
+    def test_desktop_install_route(self):
+        with urlopen(self.base + "/desktop/", timeout=3) as r:
+            self.assertEqual(r.headers.get_content_type(), "text/html")
+            html = r.read().decode()
+            self.assertIn("FORGE Desktop", html)
+            self.assertIn("/forge-desktop.webmanifest", html)
+        with urlopen(self.base + "/forge-desktop.webmanifest", timeout=3) as r:
+            self.assertEqual(r.headers.get_content_type(), "application/manifest+json")
+            manifest = json.load(r)
+            self.assertEqual(manifest["name"], "FORGE Desktop")
+            self.assertEqual(manifest["id"], "/desktop/")
+            self.assertEqual(manifest["start_url"], "/desktop/")
+            self.assertEqual(manifest["scope"], "/desktop/")
+        with urlopen(self.base + "/forge.webmanifest", timeout=3) as r:
+            self.assertEqual(json.load(r)["id"], "/?view=companion")
+
     def test_private_files_not_served(self):
         self.assertEqual(self.request("/server/shopbrain.py")[0],404)
         self.assertEqual(self.request("/.git/config")[0],404)

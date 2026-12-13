@@ -1,0 +1,24 @@
+{
+  "name": "FORGE Desktop",
+  "short_name": "FORGE Desktop",
+  "id": "/desktop/",
+  "start_url": "/desktop/",
+  "scope": "/desktop/",
+  "display": "standalone",
+  "background_color": "#101610",
+  "theme_color": "#182019",
+  "icons": [
+    {
+      "src": "/forge-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/forge-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
