@@ -17,6 +17,7 @@ import sqlite3
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 from bambu import Monitor
+import codex_usage
 
 MAX_BODY = 1024 * 1024
 ROOT = Path(__file__).resolve().parent.parent
@@ -260,7 +261,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/system":
             if not self.role():
                 return self.send_json(401, {"error":"Unauthorized"})
-            return self.send_json(200, system_status(self.server.database))
+            status = system_status(self.server.database)
+            status["codex"] = codex_usage.load(self.server.database)
+            return self.send_json(200, status)
         if path == "/api/workspace":
             if not self.role():
                 return self.send_json(401, {"error":"Unauthorized"})
@@ -275,6 +278,23 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             return self.send_json(503, {"error":"Application files unavailable"})
     def do_POST(self):
+        if urlsplit(self.path).path == "/api/system/codex":
+            auth = self.headers.get("Authorization", "")
+            expected = "Bearer " + codex_usage.upload_key(self.server.write_token)
+            if not auth.isascii() or not hmac.compare_digest(auth, expected):
+                return self.send_json(401, {"error":"Unauthorized"})
+            if self.headers.get_content_type() != "application/json":
+                return self.send_json(415, {"error":"JSON required"})
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= 1024:
+                    return self.send_json(413, {"error":"Invalid request size"})
+                codex_usage.save(self.server.database, json.loads(self.rfile.read(size)))
+                return self.send_json(200, {"ok":True})
+            except (ValueError, TypeError, RecursionError):
+                return self.send_json(400, {"error":"Invalid usage"})
+            except OSError:
+                return self.send_json(503, {"error":"Usage unavailable"})
         if urlsplit(self.path).path != "/api/capture/purchases":
             return self.send_json(404, {"error":"Not found"})
         if not self.capture_authorized():
