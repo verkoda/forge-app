@@ -1,0 +1,14 @@
+.pio/
+.venv/
+__pycache__/
+last-frame.txt
+*.bin
+*.elf
+*.map
+*.key
+*.psk
+*.pem
+.env*
+release
+*.png
+*.part

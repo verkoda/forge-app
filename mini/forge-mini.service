@@ -1,0 +1,13 @@
+[Unit]
+Description=FORGE Mini encrypted display feed
+
+[Service]
+WorkingDirectory=%h/.local/share/forge-mini
+ExecStart=/usr/bin/python3 -u bridge.py
+Restart=always
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target
