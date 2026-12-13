@@ -179,7 +179,7 @@ body:not(.companion) .sys-caption{font-size:clamp(8px,.65vw,11px)}
 .printer-live-card.running{--print-accent:var(--amber)}
 .printer-live-card.finish{--print-accent:var(--green)}
 .printer-live-card.failed{--print-accent:var(--red)}
-.printer-live-card.pause{--print-accent:var(--amber)}
+.printer-live-card.pause{--print-accent:var(--red)}
 .printer-live-title{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
 .printer-live-title .eyebrow{color:var(--print-accent);letter-spacing:1px}
 .printer-job{font-size:15px;font-weight:650;overflow-wrap:anywhere;margin:4px 0}
@@ -606,6 +606,15 @@ body.companion .home-list-more{display:flex;align-items:center;justify-content:s
  body.desktop[data-mobile-tab="today"] #capture-panel{grid-column:1;grid-row:3}
  body.desktop[data-mobile-tab="today"] #print-panel{grid-column:2;grid-row:3}
 }
+
+/* Red is a glanceable attention signal for all paused or failed prints. */
+.printer-live-card.pause .printer-meter,.printer-live-card.failed .printer-meter,
+body:not(.companion) #printer-live .tv-printer-strip.pause .tv-printer-meter,
+body:not(.companion) #printer-live .tv-printer-strip.failed .tv-printer-meter{background:color-mix(in srgb,var(--red) 20%,var(--well))}
+body:not(.companion) #printer-live .tv-printer-strip.pause .tv-printer-meter span,
+body:not(.companion) #printer-live .tv-printer-strip.failed .tv-printer-meter span{background:var(--red)}
+body:not(.companion) #printer-live .tv-printer-strip.pause .tv-printer-title strong,
+body:not(.companion) #printer-live .tv-printer-strip.pause .tv-printer-meta{color:var(--red)}
 </style></head><body>
 <header class="header"><div class="brand"><div class="mark" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M3 7h22l-4 5h-6v5l5 4v3H8v-3l5-4v-5H8Z" stroke-linejoin="round"/></svg></div><div><div class="eyebrow amber">Personal workshop operations</div><h1>FORGE</h1><div class="tagline muted" id="tagline">Make progress. Not more lists.</div></div></div><div class="desktop-page-title"><div class="eyebrow">YOUR WORKSHOP</div><h2 id="desktop-page-heading">Home</h2></div><div class="tv-weather" id="header-weather" aria-label="Current weather"><span class="muted">Loading weather…</span></div><div class="clock"><strong id="clock">--:--</strong><small id="clockdate">Local time</small></div><button type="button" class="mobile-only quick-button primary" data-do="quick-capture" aria-label="Quick capture"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M4 12h16"/></svg><span>Capture</span></button></header>
 <a id="return-mobile" class="return-mobile" href="?view=companion" hidden>← Back to FORGE Mobile</a><div class="bar"><div class="status" id="save-status">Local workspace · v0.7.2</div><div class="tv-hint"><span style="color:#FFB340;font-weight:750;letter-spacing:1px">FORGE / V0.7.2</span> &nbsp;·&nbsp; TV DISPLAY</div><div class="actions"><button class="primary" data-do="add-task">+ Task</button><button data-do="add-project">+ Project</button><button data-do="add-buy">+ Purchase</button><button data-do="settings">Settings</button><button class="quiet" data-do="sync-connect">Server connection</button><button id="sync-init" class="primary hide" data-do="sync-init">Initialize database</button><button id="sync-retry" class="primary hide" data-do="sync-retry">Retry pending save</button><button id="sync-discard" class="danger quiet hide" data-do="sync-discard">Discard pending edit</button><button id="view-switch" data-do="switch-view">Companion ↗</button><button id="fullscreen" data-do="fullscreen">Fullscreen</button></div></div>
@@ -1112,7 +1121,7 @@ async function fetchSystem(){
 
 
 let printerData=null,printerBusy=false,printerError='';
-function renderTVPrinter(el,d,live,label,kind,progress,eta){const running=live&&['RUNNING','PAUSE','PREPARE','SLICING','INIT'].includes(d.state),complete=live&&d.state==='FINISH',active=running||complete;const pct=active?progress:null;const time=running&&Number.isFinite(d.remaining_min)?Math.round(d.remaining_min)+' min left':'';el.innerHTML='<div class="tv-printer-strip '+(kind||'')+'"><div class="tv-printer-title"><strong>A1 · '+esc(label)+'</strong><span>'+esc(active?(d.job||''):(live?(d.state==='FAILED'?(d.print_error||'Check printer'):''):'Live status unavailable'))+'</span></div><div class="tv-printer-meter" '+(pct!==null?'role="progressbar" aria-label="Print progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"':'aria-hidden="true"')+'><span style="width:'+(pct??0)+'%"></span></div><div class="tv-printer-meta">'+(pct!==null?'<strong>'+Math.round(pct)+'%</strong>':'')+(time?'<span>'+esc(time)+'</span>':'')+(running&&eta!=='—'?'<span>ETA '+esc(eta)+'</span>':'')+'</div></div>';}
+function renderTVPrinter(el,d,live,label,kind,progress,eta){const running=live&&['RUNNING','PAUSE','PREPARE','SLICING','INIT'].includes(d.state),complete=live&&d.state==='FINISH',active=running||complete||(live&&d.state==='FAILED');const pct=active?progress:null;const time=running&&Number.isFinite(d.remaining_min)?Math.round(d.remaining_min)+' min left':'';el.innerHTML='<div class="tv-printer-strip '+(kind||'')+'"><div class="tv-printer-title"><strong>A1 · '+esc(label)+'</strong><span>'+esc(active?(d.job||(d.state==='FAILED'?'Check printer':'')):(live?'':'Live status unavailable'))+'</span></div><div class="tv-printer-meter" '+(pct!==null?'role="progressbar" aria-label="Print progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"':'aria-hidden="true"')+'><span style="width:'+(pct??0)+'%"></span></div><div class="tv-printer-meta">'+(pct!==null?'<strong>'+Math.round(pct)+'%</strong>':'')+(time?'<span>'+esc(time)+'</span>':'')+(running&&eta!=='—'?'<span>ETA '+esc(eta)+'</span>':'')+'</div></div>';}
 function renderPrinter(){
  const el=$('printer-live');if(!el)return;
  const d=printerData;
@@ -1123,7 +1132,7 @@ function renderPrinter(){
  const live=d?.fresh===true&&!printerError, state=live?d.state:'UNKNOWN';
  const labels={RUNNING:'Printing',PAUSE:'Paused',PREPARE:'Preparing',SLICING:'Slicing',INIT:'Initializing',FINISH:'Print complete',FAILED:'Print failed',IDLE:'Idle',UNKNOWN:'Waiting for status'};
  const connectionLabels={stale:'Telemetry stale',offline:'Printer offline',connecting:'Connecting',waiting_for_report:'Waiting for report',authentication_or_connection_failed:'Connection rejected',mqtt_dependency_missing:'MQTT package missing',configuration_or_tls_error:'Configuration / TLS error'};
- const label=live?(labels[state]||'Unknown status'):(printerError||connectionLabels[d?.connection]||'Printer unavailable');
+ const label=live?(state==='PAUSE'&&Number(d.print_error)>0?'Paused · Error':labels[state]||'Unknown status'):(printerError||connectionLabels[d?.connection]||'Printer unavailable');
  const kind=live?({RUNNING:'running',FINISH:'finish',FAILED:'failed',PAUSE:'pause',PREPARE:'running'}[state]||''):'';
  const n=(v,suffix='')=>typeof v==='number'&&Number.isFinite(v)?Math.round(v)+suffix:'—';
  const progress=live&&typeof d.progress==='number'&&Number.isFinite(d.progress)?Math.max(0,Math.min(100,d.progress)):null;
@@ -1131,7 +1140,7 @@ function renderPrinter(){
  if(!companion){renderTVPrinter(el,d,live,label,kind,progress,eta);return;}
  const detail=(title,value)=>'<span>'+esc(title)+' <strong>'+esc(value)+'</strong></span>';
  let details='';
- if(live){if(companion||['RUNNING','PAUSE','PREPARE','SLICING','INIT'].includes(state))details=detail('Remaining',n(d.remaining_min,' min'))+detail('ETA',eta);if(companion)details+=detail('Layer',d.layer!=null&&d.total_layers!=null?n(d.layer)+' / '+n(d.total_layers):'—')+detail('Nozzle',n(d.nozzle_c,'°C'))+detail('Bed',n(d.bed_c,'°C'));if(d.print_error)details+=detail('Error',String(d.print_error));}
+ if(live){if(companion||['RUNNING','PAUSE','PREPARE','SLICING','INIT'].includes(state))details=detail('Remaining',n(d.remaining_min,' min'))+detail('ETA',eta);if(companion)details+=detail('Layer',d.layer!=null&&d.total_layers!=null?n(d.layer)+' / '+n(d.total_layers):'—')+detail('Nozzle',n(d.nozzle_c,'°C'))+detail('Bed',n(d.bed_c,'°C'));if(['PAUSE','FAILED'].includes(state)&&Number(d.print_error)>0)details+=detail('Error',String(d.print_error));}
  el.innerHTML='<div class="printer-live-card '+kind+(live?' fresh':'')+'"><div class="printer-live-title"><div><div class="eyebrow">BAMBU A1 · '+esc(label)+'</div><div class="printer-job">'+esc(live?(d.job||'No active job'): 'Live status unavailable')+'</div></div>'+(progress!==null?'<div class="printer-pct">'+Math.round(progress)+'%</div>':'')+'</div>'+(progress!==null?'<div class="printer-meter" role="progressbar" aria-label="Print progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+progress+'"><span style="width:'+progress+'%"></span></div>':'')+(details?'<div class="printer-detail">'+details+'</div>':'')+'</div>';
 }
 async function fetchPrinter(){
