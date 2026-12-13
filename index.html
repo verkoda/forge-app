@@ -393,10 +393,10 @@ body:not(.companion) .foot #tv-core-summary .core-good{color:var(--green)}
 
 
 /* Quest taxonomy: dedicated glanceable panels for independent tasks and future ideas. */
-body:not(.companion) main{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.65fr);grid-template-rows:minmax(0,.95fr) minmax(0,.525fr) minmax(0,.525fr) auto}
-body:not(.companion) #projects-panel{grid-column:1;grid-row:2/4}
-body:not(.companion) #queue-panel{display:flex!important;grid-column:2;grid-row:2;min-height:0}
-body:not(.companion) #rabbit-panel{grid-column:2;grid-row:3;min-height:0}
+body:not(.companion) main{grid-template-columns:minmax(0,.9fr) minmax(0,1.5fr) minmax(0,1.25fr);grid-template-rows:minmax(0,.95fr) minmax(0,.62fr) minmax(0,.43fr) auto}
+body:not(.companion) #projects-panel{grid-column:1;grid-row:2;min-height:0}
+body:not(.companion) #queue-panel{display:flex!important;grid-column:2;grid-row:2/4;min-height:0;border-color:#756044;background:linear-gradient(145deg,#2b3023,#20261e 80%);padding:var(--tv-pad)}
+body:not(.companion) #rabbit-panel{grid-column:1;grid-row:3;min-height:0}
 body:not(.companion) #shopping-panel{grid-column:3;grid-row:2/4}
 body:not(.companion) #print-panel{grid-column:1/-1;grid-row:4}
 body:not(.companion) #queue-panel .panelhead,body:not(.companion) #rabbit-panel .panelhead{margin-bottom:clamp(4px,.55vh,9px)}
@@ -626,13 +626,25 @@ body:not(.companion) .weather-precip strong{color:var(--blue)}
 body.companion .weather-refined{grid-template-columns:repeat(2,minmax(0,1fr))}
 body.companion .weather-refined>div:last-child{grid-column:1/-1}
 body.companion .weather-refined strong{white-space:normal}
+/* Loose ends are intentionally prominent on the wall display only. */
+body:not(.companion) #queue-panel .panelhead h2{font-size:clamp(21px,2.15vw,38px);color:var(--amber)}
+body:not(.companion) #queue-panel .panelhead .eyebrow{display:block;font-size:clamp(9px,.75vw,13px)}
+body:not(.companion) #queue-panel .tv-loose-count{color:var(--amber);font-size:clamp(12px,1.2vw,22px);font-weight:700;white-space:nowrap}
+body:not(.companion) #queue .tv-loose-row{display:flex;align-items:flex-start;gap:clamp(7px,.75vw,14px);font-size:clamp(15px,1.45vw,27px);font-weight:600;line-height:1.24;padding:clamp(4px,.7vh,10px) 0;border-top:1px solid var(--border);flex:none}
+body:not(.companion) #queue .tv-loose-row:first-child{border:0;padding-top:0}
+body:not(.companion) .tv-loose-marker{width:.7em;height:.7em;border:1.5px solid var(--amber);border-radius:3px;flex:none;margin-top:.27em}
+body:not(.companion) .tv-loose-title{min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+body:not(.companion) #projects-panel .tv-line{padding:clamp(3px,.45vh,6px) 0}
+body:not(.companion) #projects-panel .tv-line strong{font-size:clamp(12px,1.15vw,21px);-webkit-line-clamp:1}
+body:not(.companion) #projects-panel .tv-line p{font-size:clamp(10px,.85vw,15px)}
+body.companion .tv-loose-count{display:none}
 </style></head><body>
 <header class="header"><div class="brand"><div class="mark" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M3 7h22l-4 5h-6v5l5 4v3H8v-3l5-4v-5H8Z" stroke-linejoin="round"/></svg></div><div><div class="eyebrow amber">Personal workshop operations</div><h1>FORGE</h1><div class="tagline muted" id="tagline">Make progress. Not more lists.</div></div></div><div class="desktop-page-title"><div class="eyebrow">YOUR WORKSHOP</div><h2 id="desktop-page-heading">Home</h2></div><div class="tv-weather" id="header-weather" aria-label="Current weather"><span class="muted">Loading weather…</span></div><div class="clock"><strong id="clock">--:--</strong><small id="clockdate">Local time</small></div><button type="button" class="mobile-only quick-button primary" data-do="quick-capture" aria-label="Quick capture"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M4 12h16"/></svg><span>Capture</span></button></header>
 <a id="return-mobile" class="return-mobile" href="?view=companion" hidden>← Back to FORGE Mobile</a><div class="bar"><div class="status" id="save-status">Local workspace · v0.7.5</div><div class="tv-hint"><span style="color:#FFB340;font-weight:750;letter-spacing:1px">FORGE / V0.7.5</span> &nbsp;·&nbsp; TV DISPLAY</div><div class="actions"><button class="primary" data-do="add-task">+ Task</button><button data-do="add-project">+ Project</button><button data-do="add-buy">+ Purchase</button><button data-do="settings">Settings</button><button class="quiet" data-do="sync-connect">Server connection</button><button id="sync-init" class="primary hide" data-do="sync-init">Initialize database</button><button id="sync-retry" class="primary hide" data-do="sync-retry">Retry pending save</button><button id="sync-discard" class="danger quiet hide" data-do="sync-discard">Discard pending edit</button><button id="view-switch" data-do="switch-view">Companion ↗</button><button id="fullscreen" data-do="fullscreen">Fullscreen</button></div></div>
 <main>
 <div class="col">
 <section class="panel focus" id="focus-panel" data-mobile-page="today"><div id="focus"><div class="eyebrow amber">01 / Current focus</div><h2>Choose one thing.</h2><p class="next">Your selected next action appears here.</p></div></section>
-<section class="panel" id="queue-panel" data-mobile-page="work"><div class="panelhead"><div class="headleft"><h2>Work queue</h2><div class="eyebrow">Now · next · later</div></div><button class="small quiet" data-do="add-task">+ Add</button></div><div id="queue"><p class="empty">Loading work queue…</p></div></section>
+<section class="panel" id="queue-panel" data-mobile-page="work"><div class="panelhead"><div class="headleft"><h2>Work queue</h2><div class="eyebrow">Now · next · later</div></div><span class="tv-only tv-loose-count" id="tv-loose-count"></span><button class="small quiet" data-do="add-task">+ Add</button></div><div id="queue"><p class="empty">Loading work queue…</p></div></section>
 <section class="panel" id="capture-panel" data-mobile-page="today"><div class="panelhead"><div><h2>Brain dump</h2><div class="eyebrow">Capture it. Sort it later.</div></div></div><form id="capture-form" class="capture"><input id="capture-input" required maxlength="240" placeholder="Capture a thought…" enterkeyhint="done" autocomplete="off" aria-label="Quick capture"><button class="primary" type="submit">Save</button></form><div id="inbox"></div></section>
 </div>
 <div class="col">
@@ -681,7 +693,7 @@ body.companion .weather-refined strong{white-space:normal}
  <div class="guide-map-row guide-arrows"><span>↑ Direct account usage · 5 min</span></div><div class="guide-map-row"><div class="guide-node"><strong>OpenAI Codex</strong><small>Pi-native collector · local authenticated API upload</small></div></div><div class="guide-map-future">In reserve: FORGE Mini (CYD) · native Swift Mac prototype. Neither is deployed in this release.</div></div></div>
  <div class="guide-section" aria-labelledby="guide-components"><div class="eyebrow">04 / HARDWARE &amp; SOFTWARE</div><h3 id="guide-components">Ecosystem inventory</h3><div class="guide-components">
  <article><div class="guide-component-heading"><h4>FORGE Core</h4><span>DEPLOYED</span></div><div class="guide-hardware">Raspberry Pi 3 Model B, rev. 1.2 · Raspberry Pi OS Trixie · 64-bit kernel / 32-bit userspace · microSD storage</div><p>Runs the Python service, shared SQLite workspace, authentication, revision history, scheduled backups, printer monitor, Codex usage collector and version-gated updater. Also hosts the web interfaces.</p></article>
- <article><div class="guide-component-heading"><h4>FORGE TV</h4><span>DEPLOYED</span></div><div class="guide-hardware">Garage wall-mounted TV · HDMI from the FORGE Pi · Chromium kiosk</div><p>Read-only, distance-readable workshop display: clock, weather, main quest, side quests, loose ends, supply, live A1 progress and Core health. Exact TV model and size not recorded.</p></article>
+ <article><div class="guide-component-heading"><h4>FORGE TV</h4><span>DEPLOYED</span></div><div class="guide-hardware">Garage wall-mounted TV · HDMI from the FORGE Pi · Chromium kiosk</div><p>Read-only, distance-readable workshop display: clock, weather, main quest, side quests, loose ends, supply, live A1 progress and Core health. Loose ends occupy the widest lower panel, with larger task text, a total open count and a visible overflow count. Side quests and rabbit holes share a smaller column; the hyperfixation remains full-width and the printer strip stays at the bottom. Exact TV model and size not recorded.</p></article>
  <article><div class="guide-component-heading"><h4>FORGE Mobile</h4><span>DEPLOYED</span></div><div class="guide-hardware">iPhone · installable Safari web app (PWA)</div><p>Touch-oriented capture, quest/mission/task editing, supply management, printer status, settings and temporary device pairing. Uses the same Core workspace.</p></article>
  <article><div class="guide-component-heading"><h4>FORGE Desktop</h4><span>DEPLOYED</span></div><div class="guide-hardware">MacBook Air · installed Chrome web app (PWA)</div><p>Desktop sidebar, adaptive multi-column workspace, the same editing controls, quick capture and this permanent Guide. No additional database or native runtime required.</p></article>
  <article><div class="guide-component-heading"><h4>FORGE Link</h4><span>SUPPLY</span></div><div class="guide-hardware">STRAY · private Google Sheet · Raspberry Pi 3 Model B with internet access</div><p>Send STRAY a product link, photo or description and a verified price. STRAY submits a unique request. Every 30 seconds the Pi checks the mailbox and validates purchases. Only Core can save them to SQLite as Need to buy. No order is placed.</p><p>A submission is pending until a saved or duplicate receipt matches its request ID and Core revision. Check More for recent receipts. During an outage the Pi retries while manual edits continue.</p><p>Only the owner and the dedicated service account need Sheet access. Editors can submit purchases. The worker has a capture key and no direct workspace access. The legacy helper requires an online Mac. Link runs directly on the Pi without that helper.</p></article>
@@ -1022,7 +1034,23 @@ function looseEnds(){return state.tasks.filter(t=>!t.done&&!state.projects.some(
 function rabbitHoles(){const p=currentHyperfixation();return state.projects.filter(x=>x.status==='Planned'&&x.id!==p?.id);}
 function renderTVCompactList(el,items,empty){el.classList.add('tv-compact-list');if(!items.length){el.innerHTML='<p class="empty">'+esc(empty)+'</p>';return;}const row=x=>'<div class="tv-compact-row">'+esc(x.title)+'</div>';el.innerHTML=row(items[0]);const h=el.firstElementChild.getBoundingClientRect().height;let cap=Math.max(1,Math.floor(el.clientHeight/Math.max(1,h)));if(items.length>cap){el.innerHTML=row(items[0])+'<div class="tv-compact-more">More</div>';const extra=el.lastElementChild.getBoundingClientRect().height;cap=Math.max(1,Math.floor((el.clientHeight-extra)/Math.max(1,h)));}el.innerHTML=items.slice(0,cap).map(row).join('')+(items.length>cap?'<div class="tv-compact-more">+'+(items.length-cap)+' more in companion</div>':'');}
 function renderTVRabbitHoles(){renderTVCompactList($('rabbit-holes'),rabbitHoles().reverse(),'No rabbit holes saved. Yet.');}
-function renderTVQueue(){const order={Now:0,Next:1,Later:2};renderTVCompactList($('queue'),looseEnds().sort((a,b)=>(order[a.stage]??3)-(order[b.stage]??3)),'Nothing hanging around.');}
+function renderTVQueue(){
+ const order={Now:0,Next:1,Later:2},q=looseEnds().sort((a,b)=>(order[a.stage]??3)-(order[b.stage]??3)),el=$('queue');
+ $('tv-loose-count').textContent=q.length+' open';
+ el.classList.add('tv-compact-list');
+ if(!q.length){el.innerHTML='<p class="empty">Nothing hanging around.</p>';return;}
+ const row=x=>'<div class="tv-loose-row"><span class="tv-loose-marker" aria-hidden="true"></span><span class="tv-loose-title">'+esc(x.title)+'</span></div>';
+ const more=n=>n?'<div class="tv-compact-more">+'+n+' more in companion</div>':'';
+ el.innerHTML=row(q[0]);
+ const h=el.firstElementChild.getBoundingClientRect().height;
+ let count=Math.min(q.length,Math.max(1,Math.ceil(el.clientHeight/Math.max(1,h))+2));
+ // Fit actual wrapped rows, reserving room for a truthful overflow count.
+ do{
+  el.innerHTML=q.slice(0,count).map(row).join('')+more(q.length-count);
+  if(el.scrollHeight<=el.clientHeight+1||count===0)break;
+  count--;
+ }while(count>=0);
+}
 function renderTVInbox(){const q=state.inbox;$('inbox').innerHTML=q.length?'<div class="tv-line" style="padding:0"><div class="body"><strong class="tv-clamp">'+esc(q[0].title)+'</strong></div><span class="pill">'+q.length+' unsorted</span></div>':'<p class="empty" style="padding:0">Inbox clear.</p>';}
 function renderTVProjects(){const p=currentHyperfixation(),q=state.projects.filter(x=>x.status==='In work'&&x.id!==p?.id),limit=3;$('projects').innerHTML=q.length?q.slice(0,limit).map(x=>tvLine(x.title,questNext(x,state.tasks,state.focus)?.title||x.next||x.notes||'')).join('')+tvMore(q.length-limit,'side quests'):'<p class="empty">No active side quests. Room for curiosity.</p>';}
 function renderTVShopping(){const q=state.purchases.filter(x=>x.status==='Need to buy'),el=$('shopping'),cost=x=>x.cost!==null&&x.cost!==undefined&&x.cost!==''&&Number.isFinite(Number(x.cost))&&Number(x.cost)>=0?Number(x.cost):null,total=q.reduce((n,x)=>n+(cost(x)??0),0),unknown=q.filter(x=>cost(x)===null).length;const row=x=>'<div class="tv-supply-row"><span>'+esc(x.title)+'</span><strong>'+esc(cost(x)===null?'TBD':money(cost(x)))+'</strong></div>';el.innerHTML='<div class="tv-supply-total"><small>'+q.length+' to buy'+(unknown?' · '+unknown+' unpriced':'')+'</small><strong>'+money(total)+'</strong></div>'+(q.length?'<div class="tv-supply-list">'+row(q[0])+'</div><div class="tv-supply-more" hidden></div>':'<p class="empty">Nothing on the supply list.</p>');if(!q.length)return;const list=el.querySelector('.tv-supply-list'),more=el.querySelector('.tv-supply-more'),height=list.firstElementChild.getBoundingClientRect().height;let rows=Math.max(1,Math.floor(list.clientHeight/Math.max(1,height))),cols=q.length>rows?2:1;if(q.length>rows*cols){more.hidden=false;rows=Math.max(1,Math.floor(list.clientHeight/Math.max(1,height)));}list.classList.toggle('two',cols===2);const capacity=rows*cols;list.innerHTML=q.slice(0,capacity).map(row).join('');more.hidden=q.length<=capacity;more.textContent=q.length>capacity?'+'+(q.length-capacity)+' more in Supply · total includes all items':'';}
