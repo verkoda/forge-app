@@ -23,6 +23,8 @@ Run `python3 -m unittest discover -s server -v` before deployment. Live Bambu te
 
 Build 301 was verified on December 13, 2026 after a wireless update and reboot. See the [deployment record and troubleshooting guide](mini/README.md) for the architecture and health checks.
 
+**Staged separately · Mini v0.3.2 / build 302.** The [Mini source and release record](mini/README.md) cover read-only touch navigation, the device version footer, Pi rendering and recovery. Hardware acceptance is pending. A Core release does not publish Mini firmware.
+
 ## Ecosystem
 
 FORGE is the garage dashboard; FORGE Mobile is the companion; FORGE Core is the Raspberry Pi backend; STRAY × FORGE is the purchase-capture integration. FORGE Mini is the deployed Wi-Fi desk display. Created by Dakoda Baker.

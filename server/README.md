@@ -4,6 +4,8 @@
 
 The [desk display](../mini/README.md) uses a separate Pi user service, `forge-mini.service`. It reads the existing loopback workspace, printer and system APIs and sends rendered frames over authenticated Wi-Fi. The ESP32 is independently powered. [FORGE Usage](FORGE-USAGE.md) supplies Codex readings directly from the Pi. Mini firmware updates and the Core web updater have separate release cycles.
 
+The [staged Mini renderer](../mini/bridge.py) supports both the deployed build 301 wire format and build 302 page requests. Follow [Mini deployment and recovery](../mini/OPERATIONS.md) separately from the Core updater. Build 302 has not been offered to the device.
+
 ## Historical staging notes
 
 This development branch must not be deployed via GitHub Pages. Keep the existing v0.2.7 kiosk and Google Calendar service in production until the new service passes acceptance tests. The original calendar bridge is unchanged.

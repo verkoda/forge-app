@@ -1,0 +1,5 @@
+# Host test and provisioning environment. The Pi uses OS python3-pil.
+Pillow==13.0.0
+pyserial==3.5
+platformio==6.2.0
+esptool==5.7.0
