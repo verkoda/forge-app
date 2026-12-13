@@ -50,3 +50,7 @@ FORGE Usage now runs directly on the Pi using the native ARM64 Codex executable,
 ## Quick rabbit-hole capture (v0.7.4)
 
 Home on Mobile and Desktop has a + Add control in Rabbit holes. Enter a name and save directly to a parked quest (`Planned`) without creating tasks or changing the current hyperfixation. The form returns to Home after saving, ready for another capture. Home and TV display parked entries in reverse creation order; Quests retains the full journal. Uses the existing authenticated workspace save path and schema.
+
+## Glanceable weather (v0.7.5)
+
+TV header and companion More weather use four readings: temperature/condition, feels-like, wind direction/speed, and estimated next precipitation start/end. Open-Meteo current, 15-minute and hourly forecasts refresh every five minutes. Precipitation uses the beginning of accumulation intervals, a 24-hour lookahead, local forecast timezone and explicit unavailable/stale states. Hourly fallback is labeled. These are model estimates, not radar nowcasts. No new provider, credentials or workspace schema changes.
