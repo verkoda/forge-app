@@ -1,6 +1,13 @@
 # FORGE — Personal workshop operations
 
-Pi-hosted workspace service and phone-first companion. See [server staging instructions](server/README.md) before running. Do not deploy this branch through GitHub Pages or change the working kiosk yet.
+## Open FORGE
+
+- [FORGE Mobile — open the app](https://shopbrain.tail214663.ts.net/?view=companion)
+- [FORGE — garage dashboard](https://shopbrain.tail214663.ts.net/)
+
+These are private Tailscale links. Connect to your authorized tailnet first. On iPhone, open FORGE Mobile in Safari and choose Share → Add to Home Screen. No authentication keys are included in these links.
+
+Pi-hosted workspace service and phone-first companion. See [server instructions](server/README.md). Do not deploy the Pi-hosted application through GitHub Pages.
 
 - Five-tab mobile interface with quick capture, shared tasks/projects, print queue, purchasing, calendar and control center.
 - TV header weather and authenticated live Pi system status, retaining the approved layout and two-event agenda.
@@ -8,7 +15,7 @@ Pi-hosted workspace service and phone-first companion. See [server staging instr
 - Version-gated Pi release updater with rollback and backup tooling.
 - Existing Google Calendar and weather integration preserved; pairing remains per browser origin.
 
-Run `python3 -m unittest discover -s server -v` before deployment. The current production release remains separate; live printer, CYD, Codex allowance and full project memory are not connected yet. Do not commit credentials or personal data.
+Run `python3 -m unittest discover -s server -v` before deployment. Live Bambu telemetry, Codex usage and STRAY capture are integrated; FORGE Mini (CYD) and project memory remain planned. Do not commit credentials or personal data.
 
 ## Ecosystem
 
