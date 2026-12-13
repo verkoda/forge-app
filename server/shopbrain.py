@@ -11,6 +11,8 @@ import os
 from pathlib import Path
 import re
 import secrets
+import threading
+import time
 import shutil
 import subprocess
 import sqlite3
@@ -204,6 +206,27 @@ def system_status(path):
         pass
     return out
 
+# Ephemeral device transfer: one active, single-use ticket per server.
+# No credentials or tickets are persisted in SQLite, backups or logs.
+PAIR_LOCK = threading.Lock()
+PAIR_TTL = 600
+PAIR_RE = re.compile(r"[0-9a-f]{32}")
+
+def active_pair(server):
+    session = getattr(server, "device_pair", None)
+    if session and session["expires"] <= time.monotonic():
+        server.device_pair = None
+        return None
+    return session
+
+def valid_pair_bridge(value):
+    if value is None:
+        return True
+    return (isinstance(value, dict) and set(value) == {"url", "key"}
+            and isinstance(value["url"], str)
+            and bool(re.fullmatch(r"https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec", value["url"]))
+            and isinstance(value["key"], str) and bool(TOKEN_RE.fullmatch(value["key"])))
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "ShopBrain/0.3"
     def setup(self):
@@ -241,6 +264,15 @@ class Handler(BaseHTTPRequestHandler):
         return bool(expected and TOKEN_RE.fullmatch(expected) and re.fullmatch(r"Bearer [0-9a-f]{64}",supplied) and hmac.compare_digest(supplied,"Bearer "+expected))
     def do_GET(self):
         path = urlsplit(self.path).path
+        if path == "/api/pair/status":
+            if not self.role():
+                return self.send_json(401, {"error":"Unauthorized"})
+            with PAIR_LOCK:
+                session = active_pair(self.server)
+                result = {"active":False}
+                if session:
+                    result = {"active":True,"code":session["code"],"remaining":max(0, math.ceil(session["expires"]-time.monotonic()))}
+            return self.send_json(200, result)
         if path == "/api/capture/projects":
             if not self.capture_authorized():
                 return self.send_json(401, {"error":"Unauthorized"})
@@ -269,7 +301,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(401, {"error":"Unauthorized"})
             with connect(self.server.database) as db:
                 return self.send_json(200, snapshot(db))
-        files = {"/":("index.html","text/html; charset=utf-8"),"/index.html":("index.html","text/html; charset=utf-8"),"/version.json":("version.json","application/json")}
+        files = {"/":("index.html","text/html; charset=utf-8"),"/index.html":("index.html","text/html; charset=utf-8"),"/version.json":("version.json","application/json"),"/forge-icon.svg":("forge-icon.svg","image/svg+xml"),"/forge-icon-180.png":("forge-icon-180.png","image/png"),"/forge-icon-192.png":("forge-icon-192.png","image/png"),"/forge-icon-512.png":("forge-icon-512.png","image/png"),"/forge.webmanifest":("forge.webmanifest","application/manifest+json"),"/vendor/jsQR.js":("vendor/jsQR.js","text/javascript; charset=utf-8"),"/vendor/qrcode.js":("vendor/qrcode.js","text/javascript; charset=utf-8")}
         if path not in files:
             return self.send_json(404, {"error":"Not found"})
         filename, mime = files[path]
@@ -277,7 +309,44 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_bytes(200, (ROOT / filename).read_bytes(), mime)
         except OSError:
             return self.send_json(503, {"error":"Application files unavailable"})
+    def pair_post(self, path):
+        if path != "/api/pair/redeem" and self.role() != "write":
+            return self.send_json(403, {"error":"Write access required"})
+        if self.headers.get_content_type() != "application/json":
+            return self.send_json(415, {"error":"JSON required"})
+        try:
+            size = int(self.headers.get("Content-Length","0"))
+            if not 0 < size <= 4096:
+                return self.send_json(413, {"error":"Invalid request size"})
+            raw = self.rfile.read(size)
+            if len(raw) != size:
+                raise ValueError("Incomplete request")
+            req = json.loads(raw)
+            if not isinstance(req, dict):
+                raise ValueError("Invalid request")
+        except (ValueError, TypeError, UnicodeError, RecursionError):
+            return self.send_json(400, {"error":"Invalid pairing request"})
+        with PAIR_LOCK:
+            session = active_pair(self.server)
+            if path == "/api/pair/start":
+                if set(req) != {"bridge"} or not valid_pair_bridge(req["bridge"]):
+                    return self.send_json(400, {"error":"Invalid calendar connection"})
+                self.server.device_pair = {"code":secrets.token_hex(16), "expires":time.monotonic()+PAIR_TTL, "bridge":req["bridge"]}
+                return self.send_json(200, {"ok":True,"remaining":PAIR_TTL})
+            if path == "/api/pair/cancel":
+                self.server.device_pair = None
+                return self.send_json(200, {"ok":True})
+            code = req.get("code")
+            if (set(req) != {"code"} or not isinstance(code,str) or not PAIR_RE.fullmatch(code)
+                    or not session or not hmac.compare_digest(code, session["code"])):
+                return self.send_json(403, {"error":"Code invalid, expired or already used"})
+            self.server.device_pair = None
+            return self.send_json(200, {"token":self.server.write_token, "bridge":session["bridge"]})
+
     def do_POST(self):
+        path = urlsplit(self.path).path
+        if path in ("/api/pair/start","/api/pair/cancel","/api/pair/redeem"):
+            return self.pair_post(path)
         if urlsplit(self.path).path == "/api/system/codex":
             auth = self.headers.get("Authorization", "")
             expected = "Bearer " + codex_usage.upload_key(self.server.write_token)
