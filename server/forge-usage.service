@@ -1,0 +1,15 @@
+[Unit]
+Description=FORGE Codex Usage Collector
+After=network-online.target shopbrain.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=verkoda
+ExecStart=/usr/bin/python3 -B /usr/local/bin/forge-usage.py
+TimeoutStartSec=60
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077
+Nice=10
+MemoryMax=256M

@@ -63,7 +63,9 @@ Run all 17 Python tests (previous 12 plus five new tests). Stage with synthetic 
 
 The TV printer tile is anchored in the bottom-left grid cell directly above the A1. It prioritizes state, job name, large progress percentage, progress bar, remaining time, estimated finish and a compact next-queued-job line. Detailed temperatures, layer count and AMS remain in the mobile Shop tab. The brain dump spans the remaining bottom-row columns. Verify physical TV fit, especially at 720p and with long print names; no production deployment performed.
 
-## v0.5.4 — Codex usage
+## v0.5.4 — Codex usage (legacy Mac publisher)
+
+The preferred collector as of v0.7.3 runs on Core; see [FORGE Usage](FORGE-USAGE.md). The Mac instructions below are retained for rollback only.
 
 The Mac periodically runs publish_usage.py with codex_usage.py alongside it. It reads the signed-in Codex app-server account/rateLimits/read method over stdio without starting a model turn. Only 5-hour and weekly remaining percentages and Unix reset times are sent via private HTTPS. The publisher reads ~/.config/shopbrain/usage.json (0600) with origin, codex (absolute executable path) and key (codex_usage.upload_key derived once from the workspace write token). Rotate that derived key when rotating the workspace write token. Never put account credentials or workspace keys in the publisher configuration.
 

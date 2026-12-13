@@ -42,3 +42,7 @@ The desktop sidebar includes a read-only Guide: organizational hierarchy, glossa
 Mobile and Desktop use single-line task capture, an expandable quest journal with mission checklists, contextual action menus and collapsed completed mission tasks. Home derives the current mission and next unfinished task from the main quest, and shows compact loose-end and parked-quest previews. Paused and failed printer progress bars turn red across all three interfaces. FORGE Link remains the scoped Sheets-based Supply capture bridge. Workspace records and legacy metadata remain compatible.
 
 Release maintenance: update the read-only Desktop Guide in the same change set whenever user-facing behavior, architecture, hardware, or integration scope changes. Verify the Guide against implementation before publishing, and keep its version aligned with the release.
+
+## Core independence (v0.7.3)
+
+FORGE Usage now runs directly on the Pi using the native ARM64 Codex executable, a five-minute systemd timer, and the existing scoped localhost usage API. The Pi retains its 32-bit Raspberry Pi OS userspace with a 64-bit kernel. No Mac is required for usage collection; retire the legacy Mac publisher after confirming recurring Pi updates. The release tracks the working collector and unit files, installation, verification and rollback instructions in [FORGE Usage](server/FORGE-USAGE.md). OTA does not install system units or credentials automatically. No workspace migration or companion behavior changes.
