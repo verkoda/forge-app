@@ -269,7 +269,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(401, {"error":"Unauthorized"})
             with connect(self.server.database) as db:
                 return self.send_json(200, snapshot(db))
-        files = {"/":("index.html","text/html; charset=utf-8"),"/index.html":("index.html","text/html; charset=utf-8"),"/version.json":("version.json","application/json")}
+        files = {"/":("index.html","text/html; charset=utf-8"),"/index.html":("index.html","text/html; charset=utf-8"),"/version.json":("version.json","application/json"),"/forge-icon.svg":("forge-icon.svg","image/svg+xml"),"/forge-icon-180.png":("forge-icon-180.png","image/png"),"/forge-icon-192.png":("forge-icon-192.png","image/png"),"/forge-icon-512.png":("forge-icon-512.png","image/png"),"/forge.webmanifest":("forge.webmanifest","application/manifest+json")}
         if path not in files:
             return self.send_json(404, {"error":"Not found"})
         filename, mime = files[path]

@@ -111,6 +111,20 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(payload["connection"], "not_configured")
         self.assertFalse(payload["fresh"])
 
+    def test_forge_icons_and_manifest(self):
+        for size in (180, 192, 512):
+            with urlopen(self.base + "/forge-icon-" + str(size) + ".png", timeout=3) as r:
+                self.assertEqual(r.headers.get_content_type(), "image/png")
+                data = r.read()
+                self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
+                self.assertEqual(int.from_bytes(data[16:20], "big"), size)
+                self.assertEqual(int.from_bytes(data[20:24], "big"), size)
+        with urlopen(self.base + "/forge-icon.svg", timeout=3) as r:
+            self.assertEqual(r.headers.get_content_type(), "image/svg+xml")
+        with urlopen(self.base + "/forge.webmanifest", timeout=3) as r:
+            self.assertEqual(r.headers.get_content_type(), "application/manifest+json")
+            self.assertEqual(json.load(r)["start_url"], "/?view=companion")
+
     def test_private_files_not_served(self):
         self.assertEqual(self.request("/server/shopbrain.py")[0],404)
         self.assertEqual(self.request("/.git/config")[0],404)
