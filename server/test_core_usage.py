@@ -4,7 +4,7 @@ from pathlib import Path
 import runpy
 import tempfile
 import unittest
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 SCRIPT = Path(__file__).with_name("forge-usage.py")
 
@@ -22,8 +22,8 @@ class CoreUsageTests(unittest.TestCase):
             "key": "a" * 64
         }))
         self.cfg.chmod(0o600)
-        self.sample = {"fiveHour": {"remaining": 50, "reset": 1900000000},
-                       "weekly": {"remaining": 62, "reset": 1900500000}}
+        self.sample = {"fiveHour": {"remaining": 41, "reset": 1900000000},
+                       "weekly": {"remaining": 73, "reset": 1900500000}}
 
     def run_collector(self):
         with patch("sys.path", list(__import__("sys").path)), \
