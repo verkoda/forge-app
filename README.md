@@ -54,3 +54,5 @@ Home on Mobile and Desktop has a + Add control in Rabbit holes. Enter a name and
 ## Glanceable weather (v0.7.5)
 
 TV header and companion More weather use four readings: temperature/condition, feels-like, wind direction/speed, and estimated next precipitation start/end. Open-Meteo current, 15-minute and hourly forecasts refresh every five minutes. Precipitation uses the beginning of accumulation intervals, a 24-hour lookahead, local forecast timezone and explicit unavailable/stale states. Hourly fallback is labeled. These are model estimates, not radar nowcasts. No new provider, credentials or workspace schema changes.
+
+TV layout: Loose ends now occupy the widest full-height lower panel with larger wrapped task titles, an open-task count and overflow indicator. Side quests and rabbit holes share the left column, Supply remains on the right, and the full-width hyperfixation and printer strip are retained. TV remains read-only; companion layouts are unchanged.
