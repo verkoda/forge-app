@@ -1,4 +1,17 @@
-# SHOP BRAIN — v0.2.6
+# FORGE — Personal workshop operations
+
+Created by Dakoda Baker. The active application runs on FORGE Core, the Raspberry Pi server.
+
+## Open FORGE
+
+- [FORGE Mobile — open the app](https://shopbrain.tail214663.ts.net/?view=companion)
+- [FORGE — garage dashboard](https://shopbrain.tail214663.ts.net/)
+
+These are private Tailscale links. Connect to your authorized tailnet first. On iPhone, open FORGE Mobile in Safari and choose Share → Add to Home Screen. No authentication keys are included in these links.
+
+## Legacy GitHub Pages fallback
+
+The documentation below describes the older SHOP BRAIN static dashboard, preserved for fallback only. It is not the current synchronized application.
 
 Personal operations dashboard for a non-touch TV driven by a Raspberry Pi. The original household command center is preserved on `family-command-center`.
 
