@@ -1,0 +1,21 @@
+[Unit]
+Description=FORGE Link private Sheets mailbox
+After=network-online.target shopbrain.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=shopbrain
+Group=shopbrain
+EnvironmentFile=/etc/shopbrain/forge-link.env
+ExecStart=/usr/bin/python3 /opt/shopbrain/current/server/forge_link.py
+Restart=on-failure
+RestartSec=15
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
