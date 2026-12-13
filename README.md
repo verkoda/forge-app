@@ -9,6 +9,14 @@ Created by Dakoda Baker. The active application runs on FORGE Core, the Raspberr
 
 These are private Tailscale links. Connect to your authorized tailnet first. On iPhone, open FORGE Mobile in Safari and choose Share → Add to Home Screen. No authentication keys are included in these links.
 
+## FORGE Mini · deployed v0.3.1
+
+[FORGE Mini](mini/README.md) is the passive ESP32-2432S028 desk display. It runs on independent USB power and receives a new screen from FORGE Core over Wi-Fi about every 15 seconds. It shows the clock, main quest, next action, Codex allowances and Bambu A1 status. Core collects Codex usage directly. The Mini works with the Mac off.
+
+Build 301 was verified on December 13, 2026 after a wireless update and reboot. See the [deployment record and troubleshooting guide](mini/README.md) for the architecture and health checks.
+
+Current application code and server documentation live on [pi-production](https://github.com/verkoda/homestead/tree/pi-production). The sections below cover the historical static site.
+
 ## Legacy GitHub Pages fallback
 
 The documentation below describes the older SHOP BRAIN static dashboard, preserved for fallback only. It is not the current synchronized application.
