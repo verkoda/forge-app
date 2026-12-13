@@ -1,0 +1,10 @@
+[Unit]
+Description=FORGE Codex Usage Refresh Timer
+
+[Timer]
+OnBootSec=60s
+OnUnitInactiveSec=5min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target
