@@ -82,6 +82,23 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(self.request(token=WRITE,body={"revision":0,"state":s})[0],400)
         self.assertEqual(self.request(token=READ)[1]["revision"],0)
 
+    def test_quest_mission_fields_preserved_in_version_two_workspace(self):
+        state = sample()
+        state["projects"] = [{"id":"quest1","title":"Quest","status":"In work",
+                              "missions":json.dumps([{"id":"mission1","title":"Mission"}])}]
+        state["tasks"][0].update({"project":"quest1","mission":"mission1"})
+        state["tasks"].append({"id":"old","title":"Legacy linked task","project":"quest1","done":True})
+        state["tasks"].append({"id":"loose","title":"Loose end","project":"","notes":"Keep this","done":False})
+        status, saved = self.request(token=WRITE, body={"revision":0,"state":state})
+        self.assertEqual(status,200)
+        self.assertEqual(saved["state"],state)
+        self.assertEqual(self.request(token=READ)[1]["state"],state)
+        changed = copy.deepcopy(state)
+        changed["tasks"][0]["done"] = True
+        self.assertEqual(self.request(token=WRITE,body={"revision":1,"state":changed})[0],200)
+        self.assertEqual(self.request(token=WRITE,body={"revision":1,"state":state})[0],409)
+        self.assertEqual(self.request(token=READ)[1]["state"],changed)
+
     def test_persistence_and_backup(self):
         write_state(self.path,0,sample())
         initialize(self.path)

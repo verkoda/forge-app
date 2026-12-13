@@ -26,3 +26,13 @@ The v0.5.7 rebrand intentionally preserves existing repository and branch names,
 ## Household calendar reference
 
 The family dashboard is a separate future project. See [family calendar rebuild guide](https://github.com/verkoda/homestead/blob/family-calendar-reference/FAMILY-CALENDAR-REBUILD.md) and [original family prototype](https://github.com/verkoda/homestead/tree/family-command-center). Calendar client code and Apps Script files are removed from this production branch. Legacy workspace events and the pairing protocol are retained for compatibility; do not delete historical data or backups during deployment. The old Apps Script deployment must be revoked or rotated separately if unused.
+
+## Quest hierarchy (v0.6.0)
+
+A quest is a hobby or project. The active hyperfixation is the main quest; other quests have the same mission/task structure. A mission belongs to one quest; tasks may be assigned to a mission, or live independently as loose ends. Existing linked tasks appear under Unsorted tasks until filed. Brain-dump items can be filed directly into any destination. Completion and notes are preserved; deleting a mission moves its tasks into Unsorted tasks, and deleting a quest moves its tasks into Loose ends after confirmation.
+
+For rollback compatibility, the existing version-2 workspace and collection names remain unchanged. A quest's `missions` field is a JSON-encoded string catalog, and tasks reference its mission ID in an optional `mission` string. The backend already accepts scalar record fields. No migration writes or example data are needed. Legacy clients can read the records but cannot manage missions; refresh them before editing.
+
+## Desktop Guide
+
+The desktop sidebar includes a read-only Guide: organizational hierarchy, glossary, hardware/component inventory, architecture map and operating notes. It is part of the released interface, not the editable workspace. Mobile and TV retain their existing navigation. The Guide identifies FORGE Mini as planned and the Swift Mac app as an undeployed prototype.
