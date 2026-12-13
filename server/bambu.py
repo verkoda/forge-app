@@ -1,4 +1,4 @@
-"""Optional, subscribe-only A1 telemetry. No printer control or cloud credentials."""
+"""Optional read-only A1 telemetry with a one-shot status request. No printer control or cloud credentials."""
 import datetime as dt
 import ipaddress
 import json
@@ -29,6 +29,15 @@ def merge(old, new):
             merge(old[key], value)
         else:
             old[key] = value
+
+def request_full_status(client, serial, reasons):
+    """Request one read-only snapshot after the broker accepts our subscription."""
+    if not reasons or any(reason.is_failure for reason in reasons):
+        return False
+    result = client.publish("device/"+serial+"/request",
+                            json.dumps({"pushing":{"sequence_id":"0","command":"pushall"}}),
+                            qos=0, retain=False)
+    return result.rc == 0
 
 class Monitor:
     def __init__(self, clock=time.monotonic):
@@ -148,12 +157,20 @@ class Monitor:
                     return
                 self.connection(True,"waiting_for_report")
                 c.subscribe(topic,qos=0)
+            def subscribed(c, userdata, mid, reasons, properties):
+                # SUBACK precedes the request so the full report is not missed.
+                # Exactly one request per successful report subscription; no control commands.
+                if not reasons or any(reason.is_failure for reason in reasons):
+                    self.connection(False,"authentication_or_connection_failed")
+                    return
+                request_full_status(c, serial, reasons)
             def disconnected(c, userdata, flags, reason_code, properties):
                 self.connection(False,"offline")
             def message(c, userdata, msg):
                 if msg.topic == topic:
                     self.ingest(msg.payload)
             client.on_connect = connected
+            client.on_subscribe = subscribed
             client.on_disconnect = disconnected
             client.on_message = message
             client.reconnect_delay_set(min_delay=3,max_delay=60)
