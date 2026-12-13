@@ -111,6 +111,46 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(payload["connection"], "not_configured")
         self.assertFalse(payload["fresh"])
 
+    def pair_request(self, path, body, token=None):
+        headers = {"Content-Type":"application/json"}
+        if token:
+            headers["Authorization"] = "Bearer " + token
+        try:
+            r = urlopen(Request(self.base + path, data=json.dumps(body).encode(), headers=headers, method="POST"), timeout=3)
+        except HTTPError as e:
+            r = e
+        with r:
+            return r.status, json.load(r)
+
+    def test_device_pair_single_use_and_permissions(self):
+        bridge = {"url":"https://script.google.com/macros/s/test/exec","key":"c"*64}
+        self.assertEqual(self.pair_request("/api/pair/start", {"bridge":bridge}, READ)[0],403)
+        self.assertEqual(self.pair_request("/api/pair/start", {"bridge":bridge}, WRITE)[0],200)
+        self.assertEqual(self.request("/api/pair/status")[0],401)
+        status = self.request("/api/pair/status",READ)[1]
+        self.assertTrue(status["active"])
+        self.assertNotIn("bridge",status)
+        self.assertNotIn("token",status)
+        code = status["code"]
+        self.assertEqual(self.pair_request("/api/pair/redeem", {"code":"0"*32})[0],403)
+        self.assertEqual(self.pair_request("/api/pair/redeem", {"code":code}),(200,{"token":WRITE,"bridge":bridge}))
+        self.assertEqual(self.pair_request("/api/pair/redeem", {"code":code})[0],403)
+        self.assertFalse(self.request("/api/pair/status",READ)[1]["active"])
+
+    def test_device_pair_expiry_cancel_and_replacement(self):
+        self.assertEqual(self.pair_request("/api/pair/start", {"bridge":None}, WRITE)[0],200)
+        first = self.request("/api/pair/status",READ)[1]["code"]
+        self.assertEqual(self.pair_request("/api/pair/start", {"bridge":None}, WRITE)[0],200)
+        second = self.request("/api/pair/status",READ)[1]["code"]
+        self.assertNotEqual(first,second)
+        self.assertEqual(self.pair_request("/api/pair/redeem", {"code":first})[0],403)
+        self.server.device_pair["expires"] = -1
+        self.assertEqual(self.pair_request("/api/pair/redeem", {"code":second})[0],403)
+        self.assertEqual(self.pair_request("/api/pair/start", {"bridge":None}, WRITE)[0],200)
+        self.assertEqual(self.pair_request("/api/pair/cancel", {}, READ)[0],403)
+        self.assertEqual(self.pair_request("/api/pair/cancel", {}, WRITE)[0],200)
+        self.assertFalse(self.request("/api/pair/status",READ)[1]["active"])
+
     def test_forge_icons_and_manifest(self):
         for size in (180, 192, 512):
             with urlopen(self.base + "/forge-icon-" + str(size) + ".png", timeout=3) as r:
