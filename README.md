@@ -46,3 +46,7 @@ Release maintenance: update the read-only Desktop Guide in the same change set w
 ## Core independence (v0.7.3)
 
 FORGE Usage now runs directly on the Pi using the native ARM64 Codex executable, a five-minute systemd timer, and the existing scoped localhost usage API. The Pi retains its 32-bit Raspberry Pi OS userspace with a 64-bit kernel. No Mac is required for usage collection; retire the legacy Mac publisher after confirming recurring Pi updates. The release tracks the working collector and unit files, installation, verification and rollback instructions in [FORGE Usage](server/FORGE-USAGE.md). OTA does not install system units or credentials automatically. No workspace migration or companion behavior changes.
+
+## Quick rabbit-hole capture (v0.7.4)
+
+Home on Mobile and Desktop has a + Add control in Rabbit holes. Enter a name and save directly to a parked quest (`Planned`) without creating tasks or changing the current hyperfixation. The form returns to Home after saving, ready for another capture. Home and TV display parked entries in reverse creation order; Quests retains the full journal. Uses the existing authenticated workspace save path and schema.
