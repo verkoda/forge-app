@@ -1,6 +1,8 @@
 import json
 import unittest
-from bambu import Monitor
+from bambu import Monitor, request_full_status
+from unittest.mock import Mock
+from types import SimpleNamespace
 
 class PrinterTests(unittest.TestCase):
     def setUp(self):
@@ -10,6 +12,22 @@ class PrinterTests(unittest.TestCase):
 
     def report(self, **fields):
         self.m.ingest(json.dumps({"print":fields}).encode())
+
+    def test_full_status_request_is_read_only(self):
+        client = Mock()
+        client.publish.return_value.rc = 0
+        self.assertTrue(request_full_status(client,"TEST1234",[SimpleNamespace(is_failure=False)]))
+        client.publish.assert_called_once()
+        args, kwargs = client.publish.call_args
+        self.assertEqual(args[0],"device/TEST1234/request")
+        self.assertEqual(json.loads(args[1]),{"pushing":{"sequence_id":"0","command":"pushall"}})
+        self.assertEqual(kwargs,{"qos":0,"retain":False})
+
+    def test_no_full_status_request_on_failed_subscription(self):
+        client = Mock()
+        self.assertFalse(request_full_status(client,"TEST1234",[SimpleNamespace(is_failure=True)]))
+        self.assertFalse(request_full_status(client,"TEST1234",[]))
+        client.publish.assert_not_called()
 
     def test_partial_reports_and_ams(self):
         self.report(gcode_state="RUNNING",subtask_name="Test",mc_percent=30,
