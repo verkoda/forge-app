@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SHOP BRAIN single-user, same-origin SQLite API. No third-party dependencies."""
+"""FORGE Core single-user, same-origin SQLite API. No third-party dependencies."""
 import argparse
 import datetime as dt
 import hmac
