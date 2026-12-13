@@ -19,6 +19,7 @@ import sqlite3
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 from bambu import Monitor
+from product_link import validate_product
 import codex_usage
 
 MAX_BODY = 1024 * 1024
@@ -105,7 +106,7 @@ def persist_workspace(db, revision, state, encoded):
 
 def capture_purchase(path, request):
     """Append one planned purchase atomically; never place an order."""
-    if not isinstance(request, dict) or set(request) - {"request_id","title","cost","project","due","notes"}:
+    if not isinstance(request, dict) or set(request) - {"request_id","title","cost","project","due","notes","retailer","product_url"}:
         raise ValueError("Invalid capture fields")
     rid = request.get("request_id")
     if not isinstance(rid,str) or str(uuid.UUID(rid)) != rid:
@@ -126,6 +127,12 @@ def capture_purchase(path, request):
     item = {"id":"stray-"+rid,"title":title.strip(),"cost":round(cost,2),
             "project":project,"due":due,"notes":notes,"status":"Need to buy",
             "source":"Stray"}
+    retailer,url=request.get("retailer",""),request.get("product_url","")
+    validate_product(retailer,url)
+    if retailer:
+        item["retailer"]=retailer
+    if url:
+        item["product_url"]=url
     digest = hashlib.sha256(json.dumps(item,sort_keys=True,ensure_ascii=False,separators=(",",":")).encode()).hexdigest()
     with connect(path) as db:
         db.execute("BEGIN IMMEDIATE")
@@ -294,6 +301,12 @@ class Handler(BaseHTTPRequestHandler):
             if not self.role():
                 return self.send_json(401, {"error":"Unauthorized"})
             status = system_status(self.server.database)
+            try:
+                with open("/var/lib/forge-link/status.json",encoding="utf-8",
+                          opener=lambda path,flags:os.open(path,flags|os.O_NOFOLLOW|os.O_NONBLOCK)) as source:
+                    status["link"] = json.loads(source.read(16384))
+            except (OSError, ValueError, RecursionError):
+                status["link"] = None
             status["codex"] = codex_usage.load(self.server.database)
             return self.send_json(200, status)
         if path == "/api/workspace":

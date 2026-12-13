@@ -1,14 +1,21 @@
 [Unit]
 Description=FORGE Link private Sheets mailbox
 After=network-online.target shopbrain.service
+PartOf=shopbrain.service
 Wants=network-online.target
 
 [Service]
 Type=simple
-User=shopbrain
-Group=shopbrain
+User=forge-link
+Group=forge-link
 EnvironmentFile=/etc/shopbrain/forge-link.env
-ExecStart=/usr/bin/python3 /opt/shopbrain/current/server/forge_link.py
+LoadCredential=signer:/etc/shopbrain/link.pem
+ReadWritePaths=/var/lib/forge-link
+InaccessiblePaths=/var/lib/shopbrain /etc/shopbrain
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+PrivateDevices=true
+ExecStart=/usr/bin/python3 -B /opt/shopbrain/current/server/forge_link.py
 Restart=on-failure
 RestartSec=15
 NoNewPrivileges=true

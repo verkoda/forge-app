@@ -1,25 +1,22 @@
-# FORGE Link — phase 1 (not deployed)
+# FORGE Link v0.7.0
 
-Private Google Sheets mailbox between STRAY and the Raspberry Pi, independent of the Mac. This branch does not change the production version marker or enable the worker. No product data or test commands have been placed into the live mailbox.
+STRAY uses its cloud Google Sheets connection. The Pi checks the private mailbox every 30 seconds and passes validated purchases to Core over loopback. SQLite remains authoritative. Mobile, Desktop and TV continue using Core directly. No Mac, inbound internet port, Calendar token or external database connection is needed. The separate Mac capture helper stays available for fallback. Never submit the same purchase through both paths.
 
-## Contract: forge-link/1
+## Contract forge-link/1
 
-Private sheet: https://docs.google.com/spreadsheets/d/1uem4ZMwk-CSJIaJ3BOkz5ENYb2aKjhffekRhSWP2ocE/edit
+Use three private tabs. Only the owner and the dedicated service account need access. Every Sheet editor can submit purchases and alter receipts, so limit editors and audit permissions. Never store credentials in cells.
 
-Commands headers (A:H): request_id, action, title, cost_usd, retailer, product_url, quest_id, notes.
+* Commands A–H contains request_id, action, title, cost_usd, retailer, product_url, quest_id, notes.
+* Append a complete RAW row only after an owner request. Generate a lowercase hyphenated UUID once. Use add_purchase, a literal title, a known numeric USD total up to two decimal places, original retailer and public HTTP(S) product URL, optional open quest ID and optional notes. Ask for an unknown price. Do not guess or default to zero. Never order. Core stores retailer and product_url separately and sets Need to buy.
+* Receipts A–F contains request_id, result, revision, record_id, processed_utc, message. The Pi owns the corresponding row. Only saved or duplicate with the matching UUID, positive revision and stray-prefixed ID confirms a Core write. A missing receipt is pending. Inspect rejected commands before submitting corrections with a new UUID. Malformed IDs use invalid-row-N. Never reuse IDs for different content, sort or edit existing rows. After a timeout check both tabs before retrying the same ID. Core's transaction commits the workspace revision and receipt together, making retries safe even after restarts.
+* Status A1–B2 contains key/value and protocol/forge-link/1. Rows 3–7 are state, last_poll_utc, last_success_utc, last_error, supported_actions. The worker updates B3–B6. More flags a heartbeat older than two minutes. Check systemctl status forge-link and permissions if stale. A Sheet failure leaves direct edits available.
+* Process at most five requests per cycle. Stop before 2,000 commands. To archive, pause the worker and submissions, reconcile every receipt against Core, preserve a private archive and prepare a fresh empty mailbox with matching headers and permissions. Switch the configured ID and remove the service account from the archived file. Keep Core's receipt ledger.
 
-- Append a single complete row as RAW values after an explicit owner request. Use a fresh canonical UUID, action add_purchase, literal product name, confirmed numeric USD total (no invented zero), retailer, original URL, optional actual quest ID, optional notes. If price is unavailable ask owner or use manual entry; never guess. Leave quest ID blank if unknown. No formulas.
-- Do not edit or duplicate submitted rows. Never reuse a UUID for a different command. No purchases are placed; Core saves Need to buy. Retailer and URL are preserved in notes (not dedicated fields yet).
-- Receipts A:F: request_id, result, revision, record_id, processed_utc, message. Only Core writes receipts. saved/duplicate means the local scoped API returned a confirmed revision and purchase ID. rejected means inspect and submit a corrected new UUID. No receipt means pending, not confirmed. The existing Core capture API handles replay atomically, including a lost sheet receipt.
-- Status records connection heartbeat. A stale heartbeat means unavailable, not permission to use the Mac. Only Core writes Status.
-- Maximum 2,000 command/receipt rows in this initial mailbox; stop near capacity and reconcile/archive before continuing. No deletes or arbitrary commands supported. The Sheet is not the database.
+## Installation and recovery
 
-## Setup (requires owner authorization, not done)
+1. Enable the Sheets API for a dedicated service account with no project roles. Share only the mailbox with it as Editor. Use a Pi-generated RSA signing key in /etc/shopbrain/link.pem (root mode 0600). Register only its public X.509 certificate in IAM. Install python3-google-auth and python3-requests.
+2. Create a locked forge-link system user and group without access to Core files. Create /var/lib/forge-link owned by forge-link with group shopbrain and mode 2750. The atomic status file is mode 0640. Configure /etc/shopbrain/forge-link.env as root mode 0600 with FORGE_LINK_EMAIL, FORGE_LINK_SHEET_ID and only SHOPBRAIN_CAPTURE_TOKEN copied from server.env. The service uses systemd LoadCredential for the signer.
+3. Back up SQLite. Run python3 -m unittest discover -s server -v and verify mailbox access in isolation. Promote via the version-gated updater. After Core is healthy install server/forge-link.service under /etc/systemd/system, reload systemd and enable and start forge-link.service. Verify heartbeat, scoped receipt, Supply and SQLite integrity. Confirm a replay leaves the revision unchanged. If rolling back to a release without Link, disable and stop Link before manual rollback. Core has no dependency on Link.
+4. Before the certificate expires, generate a replacement on the Pi, upload its public certificate, swap the protected signer atomically, restart Link and verify a fresh sync. Revoke the old IAM key after verification. In an incident stop Link, remove Sheet access and revoke the key immediately. If rotating capture authentication, update both services and the authorized legacy helper privately.
 
-1. In a Google Cloud project, enable Google Sheets API and create a dedicated service account. Share only this spreadsheet with its service account email as Editor. Do not enable public link sharing or grant broad Drive access. STRAY must be authorized to edit the sheet independently; verify with a harmless read/write test before activation.
-2. Install python3-google-auth and python3-requests on the Pi. Use a service-account credential file provisioned securely to /etc/shopbrain/forge-link-google.json, readable only by the shopbrain service account (0600). Never paste or commit the key. No user Google password or broad OAuth token is required.
-3. Provision /etc/shopbrain/forge-link.env with FORGE_LINK_CREDENTIALS=/etc/shopbrain/forge-link-google.json, FORGE_LINK_SHEET_ID=1uem4ZMwk-CSJIaJ3BOkz5ENYb2aKjhffekRhSWP2ocE, and SHOPBRAIN_CAPTURE_TOKEN set to the existing scoped capture token from the local service configuration. Restrict file permissions; do not disclose credentials.
-4. Review code and run python3 -m unittest discover -s server -v. Verify the Core capture endpoint is enabled and the sheet is accessible. Deploy the reviewed release containing the worker, then install the included systemd unit separately and enable it only after approval. No change to the main service or public inbound endpoints.
-5. Test with an explicitly requested real item, confirm one receipt and one Supply entry; replay same UUID through the local API to verify idempotency without creating a duplicate. Disable the old Mac capture workflow after the new path succeeds. Keep manual Supply entry available.
-
-Next: Link health in More/Guide, additional narrowly scoped commands and a credential rotation/revocation procedure. No autonomous research or reverse polling required from STRAY.
+The transport adapter reads literal cells and writes RAW values. The validator and scoped Core endpoint are separate from Sheets. A future MCP transport can reuse that endpoint and request IDs. Every additional action requires its own explicit authorization, validation and tests.
