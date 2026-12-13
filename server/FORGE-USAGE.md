@@ -2,7 +2,9 @@
 
 ## Operational record
 
-December 13, 2026: Pi 3 Model B rev. 1.2, Raspberry Pi OS Trixie armhf userspace, switched from armv7l to aarch64 kernel using the already installed kernel8.img. Core, Link and Tailscale all returned active. Native Codex CLI 0.177.4 authenticated via device login. Read-only account RPC returned both windows, peak RSS 101.1 MiB, elapsed 5.73 seconds; available memory returned from 385 to 384 MiB. Local scoped upload returned HTTP 200 {"ok": true}. Service manual start succeeded; timer was enabled and triggered another start. Recurring cycle completion and reboot persistence still require verification. No account credentials, usage values or full workspace keys are committed.
+December 13, 2026: Pi 3 Model B rev. 1.2, Raspberry Pi OS Trixie armhf userspace, switched from armv7l to aarch64 kernel using the already installed kernel8.img. Core, Link and Tailscale all returned active. Native Codex CLI 0.177.4 authenticated via device login. Read-only account RPC returned both windows, peak RSS 101.1 MiB, elapsed 5.73 seconds; available memory returned from 385 to 384 MiB. Local scoped upload returned HTTP 200 {"ok": true}. Service manual start succeeded; timer was enabled and triggered another start. A later scheduled cycle succeeded on December 13 and produced a fresh sample. Pi reboot persistence still needs a dedicated check. No account credentials, usage values or full workspace keys are committed.
+
+The deployed [FORGE Mini](../mini/README.md) displays both windows from the local system API. It can refresh with the Mac off.
 
 ## Rebuild / installation
 

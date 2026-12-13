@@ -1,5 +1,11 @@
 # FORGE Core — Raspberry Pi server
 
+## FORGE Mini · deployed v0.3.1
+
+The [desk display](../mini/README.md) uses a separate Pi user service, `forge-mini.service`. It reads the existing loopback workspace, printer and system APIs and sends rendered frames over authenticated Wi-Fi. The ESP32 is independently powered. [FORGE Usage](FORGE-USAGE.md) supplies Codex readings directly from the Pi. Mini firmware updates and the Core web updater have separate release cycles.
+
+## Historical staging notes
+
 This development branch must not be deployed via GitHub Pages. Keep the existing v0.2.7 kiosk and Google Calendar service in production until the new service passes acceptance tests. The original calendar bridge is unchanged.
 
 ## Architecture
@@ -24,7 +30,7 @@ Google Calendar and Open-Meteo continue to be read by the frontend. Calendar pai
 
 ## Known limits
 
-First cut uses whole-workspace optimistic concurrency with a 1 MiB request cap, not a per-record database API. No Bambu/CYD endpoints or full project history yet. Separate read/write tokens provide device-level access but not individual accounts; browser tokens are sensitive. Use only trusted devices and a private network. The companion design itself is unchanged other than server controls. Tests are provided; run them on the Pi before deployment. Physical TV, mobile and remote-network behavior have not been verified from this development session.
+First cut uses whole-workspace optimistic concurrency with a 1 MiB request cap, not a per-record database API. This early build predates the Bambu integration and the separate Mini display service. Separate read/write tokens provide device-level access but not individual accounts; browser tokens are sensitive. Use only trusted devices and a private network. The companion design itself is unchanged other than server controls. Tests are provided; run them on the Pi before deployment. Physical TV, mobile and remote-network behavior have not been verified from this development session.
 
 ## v0.3.1 — synchronization and release updater
 
