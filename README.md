@@ -15,11 +15,17 @@ Pi-hosted workspace service and phone-first companion. See [server instructions]
 - Version-gated Pi release updater with rollback and backup tooling.
 - Weather integration remains; device pairing remains per browser origin. Calendar functionality has been retired.
 
-Run `python3 -m unittest discover -s server -v` before deployment. Live Bambu telemetry, Codex usage and STRAY capture are integrated; FORGE Mini (CYD) remains planned. Do not commit credentials or personal data.
+Run `python3 -m unittest discover -s server -v` before deployment. Live Bambu telemetry, Codex usage and STRAY capture are integrated. Do not commit credentials or personal data.
+
+## FORGE Mini · deployed v0.3.1
+
+[FORGE Mini](mini/README.md) is the passive ESP32-2432S028 desk display. It runs on independent USB power and receives a new screen from FORGE Core over Wi-Fi about every 15 seconds. It shows the clock, main quest, next action, Codex allowances and Bambu A1 status. Core collects Codex usage directly. The Mini works with the Mac off.
+
+Build 301 was verified on December 13, 2026 after a wireless update and reboot. See the [deployment record and troubleshooting guide](mini/README.md) for the architecture and health checks.
 
 ## Ecosystem
 
-FORGE is the garage dashboard; FORGE Mobile is the companion; FORGE Core is the Raspberry Pi backend; STRAY × FORGE is the purchase-capture integration. FORGE Mini is the planned CYD desk device, not yet implemented. Created by Dakoda Baker.
+FORGE is the garage dashboard; FORGE Mobile is the companion; FORGE Core is the Raspberry Pi backend; STRAY × FORGE is the purchase-capture integration. FORGE Mini is the deployed Wi-Fi desk display. Created by Dakoda Baker.
 
 The v0.5.7 rebrand intentionally preserves existing repository and branch names, systemd units, local storage keys, API routes and service identifiers, configuration paths, Tailscale hostname, and Mac capture helper to avoid breaking existing installations.
 
@@ -35,7 +41,7 @@ For rollback compatibility, the existing version-2 workspace and collection name
 
 ## Desktop Guide
 
-The desktop sidebar includes a read-only Guide: organizational hierarchy, glossary, hardware/component inventory, architecture map and operating notes. It is part of the released interface, not the editable workspace. Mobile and TV retain their existing navigation. The Guide identifies FORGE Mini as planned and the Swift Mac app as an undeployed prototype.
+The desktop sidebar includes a read-only Guide: organizational hierarchy, glossary, hardware/component inventory, architecture map and operating notes. It is part of the released interface, not the editable workspace. Mobile and TV retain their existing navigation. The Guide lists FORGE Mini as deployed. The native Swift Mac app remains a prototype.
 
 ## Companion journal and Home (v0.7.2)
 
