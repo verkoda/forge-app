@@ -42,3 +42,7 @@ The status file contains a Unix timestamp, firmware build and acknowledgement ty
 - **Waiting for Mac** — This belongs to the superseded v0.2 USB firmware. Verify the installed build before troubleshooting Mac software.
 
 This is a deployment record. The firmware, provisioning tools and Pi renderer are maintained separately from this documentation. Keep Wi-Fi credentials, pairing keys, workspace tokens and live screen captures out of GitHub.
+
+## Next firmware release — staged specification
+
+[Mini v0.3.2 interaction specification](v0.3.2-SPEC.md) is approved for implementation: running firmware version footer, read-only touch navigation, loose ends, system and detail screens. No task editing or workspace writes. The deployed version remains v0.3.1 until a new build is verified on the board.
