@@ -70,3 +70,7 @@ Mobile introduces deeper forest enamel panels, fine aged-brass edges and control
 ## Walnut Pass (v0.7.7)
 
 Mobile-only material refinement: use a higher-visibility horizontal walnut crop from the approved material reference in the sync strip and bottom navigation; introduce a fine static satin enamel texture, richer brass reflections, and more defined active navigation edging. Preserve existing topographic contours, layout, controls, printer error states and reduced-motion behavior. All assets are embedded; no external dependencies or continuous animations. Desktop, TV, Mini, workspace data and APIs are unchanged. Verify actual iOS rendering and scrolling performance after rollout.
+
+## Organic Craftsmanship — Wall Edition (v0.7.8)
+
+TV adopts layered forest enamel, fine brass framing, a dark walnut status strip and static topographic contours on the full-width hyperfixation panel. The existing large clock, four weather readings, wide Loose ends panel, full-width printer strip and overflow behavior retain their geometry and functionality. The palette keeps warm ivory text, lighter secondary labels and red printer fault states. Materials are static embedded assets and CSS; no new dependencies, animation, or runtime work loops. Mobile, Desktop, Mini, Core APIs and workspace data retain existing behavior. Verify legibility, overscan and actual kiosk rendering at the deployed resolution.
