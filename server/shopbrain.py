@@ -277,7 +277,9 @@ class Handler(BaseHTTPRequestHandler):
             with PAIR_LOCK:
                 session = active_pair(self.server)
                 result = {"active":False}
-                if session:
+                # Remote tickets are returned only to the authorized initiating request.
+                # Even a write-capable wall display must never publish a private code.
+                if session and not session.get("remote", False):
                     result = {"active":True,"code":session["code"],"remaining":max(0, math.ceil(session["expires"]-time.monotonic()))}
             return self.send_json(200, result)
         if path == "/api/capture/projects":
@@ -341,6 +343,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(400, {"error":"Invalid pairing request"})
         with PAIR_LOCK:
             session = active_pair(self.server)
+            if path == "/api/pair/start-remote":
+                if req:
+                    return self.send_json(400, {"error":"Invalid remote pairing request"})
+                code = secrets.token_hex(16)
+                self.server.device_pair = {"code":code, "expires":time.monotonic()+PAIR_TTL, "bridge":None, "remote":True}
+                return self.send_json(200, {"ok":True,"code":code,"remaining":PAIR_TTL})
             if path == "/api/pair/start":
                 if set(req) != {"bridge"} or not valid_pair_bridge(req["bridge"]):
                     return self.send_json(400, {"error":"Invalid calendar connection"})
@@ -358,7 +366,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
-        if path in ("/api/pair/start","/api/pair/cancel","/api/pair/redeem"):
+        if path in ("/api/pair/start","/api/pair/start-remote","/api/pair/cancel","/api/pair/redeem"):
             return self.pair_post(path)
         if urlsplit(self.path).path == "/api/system/codex":
             auth = self.headers.get("Authorization", "")

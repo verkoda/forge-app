@@ -168,6 +168,42 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(self.pair_request("/api/pair/cancel", {}, WRITE)[0],200)
         self.assertFalse(self.request("/api/pair/status",READ)[1]["active"])
 
+    def test_remote_pair_is_private_single_use_and_preserves_existing_access(self):
+        self.assertEqual(self.request(token=WRITE, body={"revision":0,"state":sample()})[0],200)
+        path = "/api/pair/start-remote"
+        self.assertEqual(self.pair_request(path, {})[0],403)
+        self.assertEqual(self.pair_request(path, {}, READ)[0],403)
+        self.assertEqual(self.pair_request(path, {"unexpected":True}, WRITE)[0],400)
+        status, ticket = self.pair_request(path, {}, WRITE)
+        self.assertEqual(status,200)
+        self.assertEqual(ticket["remaining"],600)
+        self.assertNotIn("token",ticket)
+        self.assertRegex(ticket["code"],r"^[0-9a-f]{32}$")
+        self.assertEqual(self.request("/api/pair/status",READ),(200,{"active":False}))
+        self.assertEqual(self.request("/api/pair/status",WRITE),(200,{"active":False}))
+        self.assertEqual(self.request("/api/pair/status")[0],401)
+        self.assertEqual(self.request(token=WRITE)[1]["revision"],1)
+        self.assertEqual(self.pair_request("/api/pair/redeem", {"code":"0"*32})[0],403)
+        self.assertEqual(self.pair_request("/api/pair/redeem", {"code":ticket["code"]}),(200,{"token":WRITE,"bridge":None}))
+        self.assertEqual(self.pair_request("/api/pair/redeem", {"code":ticket["code"]})[0],403)
+        self.assertEqual(self.request(token=WRITE)[1]["state"],sample())
+
+    def test_remote_pair_expiration_replacement_and_cancel(self):
+        path = "/api/pair/start-remote"
+        first = self.pair_request(path, {}, WRITE)[1]["code"]
+        self.assertEqual(self.pair_request("/api/pair/start", {"bridge":None}, WRITE)[0],200)
+        tv = self.request("/api/pair/status",READ)[1]["code"]
+        self.assertEqual(self.pair_request("/api/pair/redeem", {"code":first})[0],403)
+        second = self.pair_request(path, {}, WRITE)[1]["code"]
+        self.assertEqual(self.pair_request("/api/pair/redeem", {"code":tv})[0],403)
+        self.server.device_pair["expires"] = -1
+        self.assertEqual(self.pair_request("/api/pair/redeem", {"code":second})[0],403)
+        third = self.pair_request(path, {}, WRITE)[1]["code"]
+        self.assertEqual(self.pair_request("/api/pair/cancel", {}, READ)[0],403)
+        self.assertEqual(self.pair_request("/api/pair/cancel", {}, WRITE)[0],200)
+        self.assertEqual(self.pair_request("/api/pair/redeem", {"code":third})[0],403)
+        self.assertEqual(self.request(token=WRITE)[0],200)
+
     def test_forge_icons_and_manifest(self):
         for size in (180, 192, 512):
             with urlopen(self.base + "/forge-icon-" + str(size) + ".png", timeout=3) as r:
