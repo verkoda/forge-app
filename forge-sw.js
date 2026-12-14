@@ -59,8 +59,8 @@ async function announce(version) {
     }
   } catch (_) {}
 }
-function refreshShell() {
-  if (shellFlight) return shellFlight;
+function refreshShell(force = false) {
+  if (shellFlight) return force ? shellFlight.then(() => refreshShell(true)) : shellFlight;
   shellFlight = (async () => {
     const response = await fetchPublic(SHELL);
     if (!response || !/^text\/html\b/i.test(response.headers.get("Content-Type") || "")) return null;
@@ -68,21 +68,23 @@ function refreshShell() {
     if (!version || !html.includes("FORGE — Workshop Operations")) return null;
     const old = await cached(SHELL);
     const previous = old ? shellVersion(await old.text()) : "";
-    if (previous !== version) {
+    if (force || previous !== version) {
       const saved = await remember(SHELL,response);
-      if (saved && previous) await announce(version);
+      if (force && !saved) return null;
+      if (saved && previous && previous !== version) await announce(version);
     }
     return response;
   })().catch(() => null).finally(() => {shellFlight = null;});
   return shellFlight;
 }
-async function iconResponse(key) {
+async function iconResponse(key, force = false) {
   const hit = await cached(key);
-  if (hit) return hit;
+  if (hit && !force) return hit;
   const response = await fetchPublic(key);
   const expected = new URL(key).pathname.endsWith(".svg") ? "image/svg+xml" : "image/png";
   if (!response || (response.headers.get("Content-Type") || "").split(";")[0].trim() !== expected) return Response.error();
-  await remember(key,response);
+  const saved = await remember(key,response);
+  if (force && !saved) return Response.error();
   return response;
 }
 self.addEventListener("install", event => {
@@ -113,7 +115,24 @@ self.addEventListener("fetch", event => {
     return await hit || Response.error();
   })());
 });
+async function repairPublicCache() {
+  const response = await refreshShell(true);
+  if (!response) return {ok:false,reason:"Core shell unavailable; existing cache retained"};
+  const html = await response.clone().text(), version = shellVersion(html);
+  const match = html.match(/var icon='(\/forge-icon-192\.png\?v=\d+\.\d+\.\d+)';/);
+  if (!match) return {ok:false,reason:"Shell refreshed; startup icon not recognized",version};
+  const icon = await iconResponse(new URL(match[1],self.location.origin).href,true);
+  if (icon.status !== 200) return {ok:false,reason:"Shell refreshed; icon refresh failed",version};
+  return {ok:true,version};
+}
 self.addEventListener("message", event => {
-  if (event.data?.type !== "FORGE_REFRESH_SHELL" || !event.source?.url) return;
-  try { if (companionRoute(new URL(event.source.url))) event.waitUntil(refreshShell().then(() => undefined)); } catch (_) {}
+  if (!event.source?.url) return;
+  try {
+    if (!companionRoute(new URL(event.source.url))) return;
+    if (event.data?.type === "FORGE_REFRESH_SHELL") event.waitUntil(refreshShell().then(() => undefined));
+    if (event.data?.type === "FORGE_REPAIR_CACHE" && event.ports?.[0]) {
+      const port = event.ports[0];
+      event.waitUntil(repairPublicCache().then(result => port.postMessage(result)).catch(() => port.postMessage({ok:false,reason:"Cache refresh unavailable"})));
+    }
+  } catch (_) {}
 });
