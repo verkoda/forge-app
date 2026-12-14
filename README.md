@@ -82,3 +82,7 @@ Approved forest enamel, engraved topography, brass anvil and gear, flame and wal
 ## Built. Not Bought. (v0.7.10)
 
 Mobile and Desktop use a branded cold-start panel inspired by RESERVE: the approved FORGE emblem, forest enamel, topographic contours, walnut trim, aged brass and the credit Dakoda Baker × OpenAI. The shell exits after the initial workspace read settles (650ms minimum for normal motion), or at a 3.5-second fail-open deadline so cached workspaces, pairing and offline recovery remain accessible. Reduced motion skips the minimum display time, animation and fade. Wall display/TV previews and Mini remain unchanged. No new requests beyond the existing icon, no dependencies, no backend or storage changes. Verify fast, offline, unpaired and reduced-motion launches on actual devices.
+
+## Startup visibility correction (v0.7.11)
+
+Companion startup preloads the emblem and holds the branded panel for 1.2 seconds after the emblem load (or error) and a double requestAnimationFrame paint opportunity, as well as waiting for the initial workspace read to settle. A 4.5-second independent deadline releases the shell regardless of asset or server availability; reduced motion skips the intentional hold and fade. The TV does not request the startup emblem. The iOS-controlled initial launch screen before HTML is available is outside this web shell's control. No changes to data, pairing, or dashboard layout.
