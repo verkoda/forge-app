@@ -74,3 +74,7 @@ Mobile-only material refinement: use a higher-visibility horizontal walnut crop 
 ## Organic Craftsmanship — Wall Edition (v0.7.8)
 
 TV adopts layered forest enamel, fine brass framing, a dark walnut status strip and static topographic contours on the full-width hyperfixation panel. The existing large clock, four weather readings, wide Loose ends panel, full-width printer strip and overflow behavior retain their geometry and functionality. The palette keeps warm ivory text, lighter secondary labels and red printer fault states. Materials are static embedded assets and CSS; no new dependencies, animation, or runtime work loops. Mobile, Desktop, Mini, Core APIs and workspace data retain existing behavior. Verify legibility, overscan and actual kiosk rendering at the deployed resolution.
+
+## New FORGE emblem (v0.7.9)
+
+Approved forest enamel, engraved topography, brass anvil and gear, flame and walnut artwork replaces the existing application icons. The original artwork is resized for the 180px Apple touch icon and 192px/512px PWA icons; a small raster version is embedded in the existing SVG favicon. Versioned asset URLs refresh browser caches without changing installation IDs, routes or workspace storage. Existing iOS Home Screen installations may require removing the shortcut and adding it again; verify pairing before doing so. No interface layout, APIs, or Mini firmware changes.
