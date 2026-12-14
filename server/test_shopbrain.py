@@ -234,6 +234,18 @@ class WorkspaceTests(unittest.TestCase):
         with urlopen(self.base + "/forge.webmanifest", timeout=3) as r:
             self.assertEqual(json.load(r)["id"], "/?view=companion")
 
+    def test_public_shell_worker_and_live_api_cache_policy(self):
+        with urlopen(self.base + "/forge-sw.js", timeout=3) as r:
+            self.assertEqual(r.headers.get_content_type(), "text/javascript")
+            self.assertEqual(r.headers.get("Cache-Control"), "no-store")
+            self.assertIn(b"forge-public-shell-v1", r.read())
+        for path in ("/version.json", "/?view=companion", "/forge-icon-192.png?v=0.7.9"):
+            with urlopen(self.base + path, timeout=3) as r:
+                self.assertEqual(r.headers.get("Cache-Control"), "no-store")
+        for path in ("/api/workspace", "/api/printer", "/api/pair/status"):
+            with urlopen(Request(self.base + path, headers={"Authorization":"Bearer " + WRITE}), timeout=3) as r:
+                self.assertEqual(r.headers.get("Cache-Control"), "no-store")
+
     def test_private_files_not_served(self):
         self.assertEqual(self.request("/server/shopbrain.py")[0],404)
         self.assertEqual(self.request("/.git/config")[0],404)
