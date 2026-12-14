@@ -5,8 +5,8 @@
   "start_url": "/?view=companion",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#111214",
-  "theme_color": "#111214",
+  "background_color": "#111913",
+  "theme_color": "#111913",
   "icons": [
     {
       "src": "/forge-icon-192.png",
