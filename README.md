@@ -66,3 +66,7 @@ TV layout: Loose ends now occupy the widest full-height lower panel with larger 
 ## Organic Craftsmanship (v0.7.6)
 
 Mobile introduces deeper forest enamel panels, fine aged-brass edges and controls, a restrained walnut grain in the sync strip and navigation, and static topographic contours on the current hyperfixation. Controls use short CSS transitions and respect reduced motion. The walnut material is a small embedded WebP from the design reference; contours are embedded static SVG. No external asset requests, animation loops, or new dependencies. Desktop and TV keep their existing styling; Mini firmware, data, APIs, synchronization and telemetry are unchanged. Verify iOS safe areas, narrow widths, task menus, contrast and printer error states on the deployed device.
+
+## Walnut Pass (v0.7.7)
+
+Mobile-only material refinement: use a higher-visibility horizontal walnut crop from the approved material reference in the sync strip and bottom navigation; introduce a fine static satin enamel texture, richer brass reflections, and more defined active navigation edging. Preserve existing topographic contours, layout, controls, printer error states and reduced-motion behavior. All assets are embedded; no external dependencies or continuous animations. Desktop, TV, Mini, workspace data and APIs are unchanged. Verify actual iOS rendering and scrolling performance after rollout.
