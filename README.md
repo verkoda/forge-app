@@ -78,3 +78,7 @@ TV adopts layered forest enamel, fine brass framing, a dark walnut status strip 
 ## New FORGE emblem (v0.7.9)
 
 Approved forest enamel, engraved topography, brass anvil and gear, flame and walnut artwork replaces the existing application icons. The original artwork is resized for the 180px Apple touch icon and 192px/512px PWA icons; a small raster version is embedded in the existing SVG favicon. Versioned asset URLs refresh browser caches without changing installation IDs, routes or workspace storage. Existing iOS Home Screen installations may require removing the shortcut and adding it again; verify pairing before doing so. No interface layout, APIs, or Mini firmware changes.
+
+## Built. Not Bought. (v0.7.10)
+
+Mobile and Desktop use a branded cold-start panel inspired by RESERVE: the approved FORGE emblem, forest enamel, topographic contours, walnut trim, aged brass and the credit Dakoda Baker × OpenAI. The shell exits after the initial workspace read settles (650ms minimum for normal motion), or at a 3.5-second fail-open deadline so cached workspaces, pairing and offline recovery remain accessible. Reduced motion skips the minimum display time, animation and fade. Wall display/TV previews and Mini remain unchanged. No new requests beyond the existing icon, no dependencies, no backend or storage changes. Verify fast, offline, unpaired and reduced-motion launches on actual devices.
