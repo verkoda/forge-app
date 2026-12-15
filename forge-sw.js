@@ -5,6 +5,7 @@
 const CACHE = "forge-public-shell-v1";
 const SHELL = self.location.origin + "/index.html";
 const ICONS = new Set(["/forge-icon.svg","/forge-icon-180.png","/forge-icon-192.png","/forge-icon-512.png"]);
+const WALNUT = self.location.origin + "/forge-walnut-hd-v1.webp";
 let shellFlight = null;
 function companionRoute(url) {
   if (url.origin !== self.location.origin) return false;
@@ -18,6 +19,7 @@ function companionRoute(url) {
   return ["/desktop","/desktop/"].includes(url.pathname) && (view === null || view === "companion");
 }
 function iconRoute(url) {
+  if (url.href === WALNUT) return true;
   return url.origin === self.location.origin && ICONS.has(url.pathname) &&
     [...url.searchParams.keys()].length === 1 && /^\d+\.\d+\.\d+$/.test(url.searchParams.get("v") || "");
 }
@@ -81,11 +83,18 @@ async function iconResponse(key, force = false) {
   const hit = await cached(key);
   if (hit && !force) return hit;
   const response = await fetchPublic(key);
-  const expected = new URL(key).pathname.endsWith(".svg") ? "image/svg+xml" : "image/png";
+  const expected = key === WALNUT ? "image/webp" : new URL(key).pathname.endsWith(".svg") ? "image/svg+xml" : "image/png";
   if (!response || (response.headers.get("Content-Type") || "").split(";")[0].trim() !== expected) return Response.error();
   const saved = await remember(key,response);
   if (force && !saved) return Response.error();
   return response;
+}
+async function warmWalnut(response) {
+  if (!response) return;
+  try {
+    const html = await response.clone().text();
+    if (html.includes("/forge-walnut-hd-v1.webp")) await iconResponse(WALNUT);
+  } catch (_) {} // The original inline walnut remains the fallback.
 }
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
@@ -95,6 +104,7 @@ self.addEventListener("install", event => {
     const html = await shell.clone().text();
     const match = html.match(/var icon='(\/forge-icon-192\.png\?v=\d+\.\d+\.\d+)';/);
     if (match) await iconResponse(new URL(match[1],self.location.origin).href);
+    await warmWalnut(shell);
     await self.skipWaiting();
   })());
 });
@@ -104,7 +114,7 @@ self.addEventListener("fetch", event => {
   if (!kind) return; // All authenticated requests, API routes, TV and version checks are network-only.
   if (kind === "icon") {event.respondWith(iconResponse(event.request.url));return;}
   const hit = cached(SHELL), refresh = refreshShell();
-  event.waitUntil(refresh.then(() => undefined));
+  event.waitUntil(refresh.then(warmWalnut));
   event.respondWith((async () => {
     if (kind === "shell") {
       const local = await hit;
@@ -123,13 +133,17 @@ async function repairPublicCache() {
   if (!match) return {ok:false,reason:"Shell refreshed; startup icon not recognized",version};
   const icon = await iconResponse(new URL(match[1],self.location.origin).href,true);
   if (icon.status !== 200) return {ok:false,reason:"Shell refreshed; icon refresh failed",version};
+  if (html.includes("/forge-walnut-hd-v1.webp")) {
+    const wood = await iconResponse(WALNUT,true);
+    if (wood.status !== 200) return {ok:false,reason:"Shell refreshed; walnut texture refresh failed",version};
+  }
   return {ok:true,version};
 }
 self.addEventListener("message", event => {
   if (!event.source?.url) return;
   try {
     if (!companionRoute(new URL(event.source.url))) return;
-    if (event.data?.type === "FORGE_REFRESH_SHELL") event.waitUntil(refreshShell().then(() => undefined));
+    if (event.data?.type === "FORGE_REFRESH_SHELL") event.waitUntil(refreshShell().then(warmWalnut));
     if (event.data?.type === "FORGE_REPAIR_CACHE" && event.ports?.[0]) {
       const port = event.ports[0];
       event.waitUntil(repairPublicCache().then(result => port.postMessage(result)).catch(() => port.postMessage({ok:false,reason:"Cache refresh unavailable"})));

@@ -246,6 +246,16 @@ class WorkspaceTests(unittest.TestCase):
             with urlopen(Request(self.base + path, headers={"Authorization":"Bearer " + WRITE}), timeout=3) as r:
                 self.assertEqual(r.headers.get("Cache-Control"), "no-store")
 
+    def test_hd_walnut_public_asset(self):
+        with urlopen(self.base + "/forge-walnut-hd-v1.webp", timeout=3) as r:
+            self.assertEqual(r.headers.get_content_type(), "image/webp")
+            self.assertEqual(r.headers.get("Cache-Control"), "no-store")
+            data = r.read()
+            self.assertEqual(data[:4], b"RIFF")
+            self.assertEqual(data[8:12], b"WEBP")
+            self.assertLess(len(data), 200000)
+            self.assertGreater(len(data), 100000)
+
     def test_private_files_not_served(self):
         self.assertEqual(self.request("/server/shopbrain.py")[0],404)
         self.assertEqual(self.request("/.git/config")[0],404)
