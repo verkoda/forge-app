@@ -104,3 +104,7 @@ More → Application shows the running release, the live Core version, and the a
 ## Walnut HD (v0.7.15)
 
 A separately served, 1536 × 492, 175,948-byte WebP walnut crop replaces the visibly soft mobile sync strip and bottom navigation texture, and sharpens the splash trim. The earlier inline wood remains under the new layer as a network/offline fallback. The mobile brass uses a fine static CSS brush pattern. Existing layout, typography, enamel, topography, app icon and TV/dashboard styling are unchanged; Desktop receives the shared splash trim only. The immutable texture filename is allowlisted by Core and cached by the existing public-shell worker, warmed on install/background update, and included in cache repair and readiness checks. No new dependencies, continuous animation, workspace schema or pairing changes. Initial HD loading requires the additional asset once; later launches use the local cache. Verify actual Retina rendering and contrast after deployment.
+
+## Fixed mobile viewport (v0.7.16)
+
+FORGE Mobile locks the intended page scale to 100%, suppresses WebKit page-scale gestures and multi-touch zoom, and prevents automatic text magnification. Normal one-finger scrolling and responsive rotation remain available. Touch form controls use a minimum 16px font to avoid focus zoom. Desktop, TV and Mini retain their existing behavior. No changes to storage keys, workspace schema, pairing, API, or service-worker cache policy. The existing version-aware shell refresh handles this release. Verify on physical iOS and Android devices.
