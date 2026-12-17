@@ -4,7 +4,13 @@
 
 The [desk display](../mini/README.md) uses a separate Pi user service, `forge-mini.service`. It reads the existing loopback workspace, printer and system APIs and sends rendered frames over authenticated Wi-Fi. The ESP32 is independently powered. [FORGE Usage](FORGE-USAGE.md) supplies Codex readings directly from the Pi. Mini firmware updates and the Core web updater have separate release cycles.
 
+## Current deployment
+
+The independently installed Pi updater fetches only `pi-production` without tags. It extracts changed commits before checking for a strictly higher version. The installed test account can differ from the source template. Never overwrite installed services during repository work. See [repository instructions](../AGENTS.md).
+
 ## Historical staging notes
+
+The original installation and cutover steps below are historical context. Do not repeat them on an existing system.
 
 This development branch must not be deployed via GitHub Pages. Keep the existing v0.2.7 kiosk and Google Calendar service in production until the new service passes acceptance tests. The original calendar bridge is unchanged.
 
@@ -19,7 +25,7 @@ Google Calendar and Open-Meteo continue to be read by the frontend. Calendar pai
 ## Stage with Codex
 
 1. Record Pi model, OS, RAM, free storage, actual kiosk service/launch command, current origin and backup status. Run df -h /, free -h and python3 --version. Leave the live browser untouched.
-2. Obtain a checkout of branch pi-server-v0.3 using an authorized GitHub connection. Never commit data, secrets, or deploy keys. Run from the repository: python3 -m unittest discover -s server -v. Do not continue if tests fail.
+2. For historical reproduction only, check out tag `archive/pi-server-v0.3` using an authorized GitHub connection. Never commit data, secrets, or deploy keys. Run from the repository: python3 -m unittest discover -s server -v. Do not continue if tests fail.
 3. Start a temporary test instance with a fresh database in a private directory, distinct 64-character lowercase hex tokens generated using secrets.token_hex(32), and a free loopback port. Store keys in a mode 0600 file outside the checkout. Avoid echoing them in logs, chat, screenshots or shell history.
 4. Check /api/health and verify an unauthorized /api/workspace returns 401. Open the staged page via a separate browser profile or an SSH tunnel from the Mac. A normal TV URL is /; companion is /?view=companion. For tests only, pair by entering the write token in Companion > Server connection. For TV read-only pairing, use one-time URL fragment #shopKey=<read-token> via private browser navigation; the app removes it immediately. Never persist it in kiosk arguments, shell history, or shared links.
 5. From the companion, optionally import an existing FORGE JSON backup through Settings > Import backup, then explicitly select Initialize database. Use the intended authoritative device backup, not an accidental empty/seed copy. If phone and TV have different local edits, reconcile before initializing. Test adding/completing a task, changing focus and cost, persistence after refresh, and TV update within one poll. Test conflicts with two separate companion profiles; export a pending draft before discarding.
@@ -40,7 +46,7 @@ Background reads no longer block companion edits. Starting an edit invalidates i
 
 - The updater is deliberately independent of the running checkout. Install reviewed server/deploy.py as root-owned /usr/local/lib/shopbrain/deploy.py and the provided deploy service/timer as root-owned systemd units. Keep the updater and its unit changes subject to explicit administrator review.
 - Use the root-owned /opt/shopbrain/repository.git bare repository with a read-only GitHub credential, non-interactive access and pinned/verified SSH host keys if applicable. Do not place secrets in Git URLs, release files or shell logs. Restrict access to the trusted repository and protect the pi-production branch against unauthorized changes. The development branch is never auto-deployed.
-- After approval, create pi-production from the exact accepted staging commit. Set up root-owned /opt/shopbrain/releases/<commit-sha> and /opt/shopbrain/current as an atomic symlink to that initial release. Ensure the service account can traverse/read the release directories but cannot write to them. The production service must use the matching paths/port in the supplied unit or the updater must be adapted to the actual paths.
+- The original installation created `pi-production` from an accepted staging commit. Set up root-owned /opt/shopbrain/releases/<commit-sha> and /opt/shopbrain/current as an atomic symlink to that initial release. Ensure the service account can traverse/read the release directories but cannot write to them. The production service must use the matching paths/port in the supplied unit or the updater must be adapted to the actual paths.
 - Install production API service and review the existing database and tokens; keep the data directory outside releases. Never overwrite or initialize a production workspace without explicit reconciliation. Use a separate temporary test environment to exercise deployment and rollback before enabling the production timer.
 - Run python3 -m unittest discover -s server -v (now 12 tests). Verify a higher-version test release passes, an equal-version commit is ignored, a failing candidate does not activate, and a post-switch failed health check restores the previous release. Test the journal recovery path. The updater checks once per minute after its previous run finishes. The TV reloads when its local version marker increases. Companion refresh remains manual.
 - The installer runs repository tests as the unprivileged shopbrain service account, without inherited credentials. It checks the local health endpoint, version marker and authenticated workspace read after restart. It keeps the previous code release and quarantines a rejected commit until a different commit is promoted. Only backward-compatible schema changes are supported by automatic rollback; future schema migrations need separate backup and recovery planning. Release directory cleanup must be done deliberately, retaining current and rollback versions.

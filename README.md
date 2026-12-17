@@ -1,5 +1,9 @@
 # FORGE — Personal workshop operations
 
+[Report an issue](https://github.com/verkoda/homestead/issues/new/choose) · [Development and recovery rules](AGENTS.md)
+
+`main` publishes the historical Pages site. `pi-production` supplies the live server. Start work from the matching branch and keep the two histories separate. Mini updates require independent approval.
+
 ## Open FORGE
 
 - [FORGE Mobile — open the app](https://shopbrain.tail214663.ts.net/?view=companion)
@@ -31,7 +35,7 @@ The v0.5.7 rebrand intentionally preserves existing repository and branch names,
 
 ## Household calendar reference
 
-The family dashboard is a separate future project. See [family calendar rebuild guide](https://github.com/verkoda/homestead/blob/family-calendar-reference/FAMILY-CALENDAR-REBUILD.md) and [original family prototype](https://github.com/verkoda/homestead/tree/family-command-center). Calendar client code and Apps Script files are removed from this production branch. Legacy workspace events and the pairing protocol are retained for compatibility; do not delete historical data or backups during deployment. The old Apps Script deployment must be revoked or rotated separately if unused.
+The family dashboard is a separate future project. See [family calendar rebuild guide](https://github.com/verkoda/homestead/blob/archive/family-calendar-reference/FAMILY-CALENDAR-REBUILD.md) and [original family prototype](https://github.com/verkoda/homestead/tree/archive/family-command-center). Calendar client code and Apps Script files are removed from this production branch. Legacy workspace events and the pairing protocol are retained for compatibility; do not delete historical data or backups during deployment. The old Apps Script deployment must be revoked or rotated separately if unused.
 
 ## Quest hierarchy (v0.6.0)
 
