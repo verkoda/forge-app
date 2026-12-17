@@ -2,6 +2,10 @@
 
 Created by Dakoda Baker. The active application runs on FORGE Core, the Raspberry Pi server.
 
+[Report an issue](https://github.com/verkoda/homestead/issues/new/choose) · [Development and recovery rules](AGENTS.md)
+
+`main` publishes the historical Pages site. `pi-production` supplies the live server. Start work from the matching branch and keep the two histories separate. Mini updates require independent approval.
+
 ## Open FORGE
 
 - [FORGE Mobile — open the app](https://shopbrain.tail214663.ts.net/?view=companion)
@@ -21,7 +25,7 @@ Current application code and server documentation live on [pi-production](https:
 
 The documentation below describes the older SHOP BRAIN static dashboard, preserved for fallback only. It is not the current synchronized application.
 
-Personal operations dashboard for a non-touch TV driven by a Raspberry Pi. The original household command center is preserved on `family-command-center`.
+Personal operations dashboard for a non-touch TV driven by a Raspberry Pi. The original household command center is preserved at [the family prototype tag](https://github.com/verkoda/homestead/tree/archive/family-command-center).
 
 ## Interfaces
 
